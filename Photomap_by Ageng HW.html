@@ -1,0 +1,1884 @@
+<!doctype html>
+<!--
+  PhotoMap · Cek Penggunaan Lahan Pasca-Lapangan
+  © 2026 Ageng Haryo Widagdo (Kartografi dan Penginderaan Jauh, Fakultas Geografi UGM)
+  Please do not duplicate. Dilarang menyalin, mengubah, atau menyebarkan ulang kode ini tanpa izin pembuat.
+  Library pihak ketiga tetap berada di bawah lisensinya masing-masing (lihat Panduan > Sumber & lisensi).
+-->
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="author" content="Ageng Haryo Widagdo">
+  <meta name="copyright" content="© 2026 Ageng Haryo Widagdo. Please do not duplicate.">
+  <title>PhotoMap · Cek Penggunaan Lahan</title>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net">
+  <link rel="preconnect" href="https://server.arcgisonline.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem("photomap.theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark")}catch(e){document.documentElement.dataset.theme="dark"}</script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <style>
+    :root{
+      --font:"Plus Jakarta Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+      --r:14px;--detail-w:0px;--ease:cubic-bezier(.2,.7,.2,1)
+    }
+    :root,[data-theme=dark]{
+      color-scheme:dark;--fg:255 255 255;--soft-rgb:200 207 220;--on-rgb:11 15 23;
+      --bg:#080b12;--panel:#0e1320;--panel2:#141a2a;--raise:#1a2133;--line:#1f2738;--line2:#2a3347;--line3:#3a4560;
+      --ink:#eef1f7;--soft:#c8cfdc;--muted:#9aa3b6;--dim:#727b91;--ex:#3a4255;
+      --strong:#e9edf5;--strong-h:#ffffff;--on-strong:#0b0f17;--glass:#0c111cdc;
+      --hero-a:#1d2740;--hero-b:#10162a;--hero-c:#0b0f1c;--rain:.55;
+      --mint:#9ed6c6;--mint-bg:#9ed6c61a;--coral:#e8a99d;--coral-bg:#e8a99d1a;--sand:#e2c893;--sand-bg:#e2c8931a;
+      --shadow:0 18px 50px #00000066
+    }
+    [data-theme=light]{
+      color-scheme:light;--fg:15 23 42;--soft-rgb:51 65 85;--on-rgb:255 255 255;
+      --bg:#f3f5f9;--panel:#ffffff;--panel2:#f7f9fc;--raise:#eef1f6;--line:#e3e8f0;--line2:#d6dde8;--line3:#b9c3d3;
+      --ink:#141b2b;--soft:#334155;--muted:#5d6779;--dim:#8590a3;--ex:#c5ccd8;
+      --strong:#172033;--strong-h:#0b1220;--on-strong:#ffffff;--glass:#ffffffe0;
+      --hero-a:#dfe7f5;--hero-b:#eef2f9;--hero-c:#f8fafd;--rain:.9;
+      --mint:#2f8a72;--mint-bg:#2f8a7214;--coral:#c0574a;--coral-bg:#c0574a14;--sand:#a77b22;--sand-bg:#a77b2214;
+      --shadow:0 14px 40px #1a2a4a1f
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{font-family:var(--font);color:var(--ink);background:var(--bg);font-size:13.5px;line-height:1.45;-webkit-font-smoothing:antialiased}
+    button,input,select,textarea{font:inherit;color:inherit}
+    button{cursor:pointer}
+    [hidden]{display:none!important}
+    svg{flex:none}
+    ::selection{background:rgb(var(--soft-rgb) / 0.267)}
+    *{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+    .app{height:100%;min-height:540px;display:flex;flex-direction:column}
+
+    /* Topbar */
+    .topbar{height:54px;flex:none;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 18px;z-index:500;gap:12px}
+    .brand{display:flex;align-items:center;gap:10px;min-width:0}
+    .brand-mark{width:28px;height:28px;border-radius:9px;border:1px solid var(--line2);color:var(--soft);display:grid;place-items:center}
+    .brand-mark svg{width:15px;height:15px}
+    .brand-name{font-size:14px;font-weight:500;letter-spacing:.01em}
+    .brand-sub{font-size:11px;color:var(--dim);margin-left:4px}
+    .top-right{display:flex;align-items:center;gap:8px}
+    .pill{display:flex;align-items:center;gap:7px;border-radius:99px;padding:5px 10px;color:var(--muted);font-size:11px;white-space:nowrap}
+    .pill i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px color-mix(in srgb, var(--mint) 12%, transparent)}
+    .pill.saving i{background:var(--sand);animation:pulse 1s infinite}
+    .pill.error i{background:var(--coral)}
+    @keyframes pulse{50%{opacity:.3}}
+    .icon-btn{width:32px;height:32px;border:1px solid transparent;border-radius:10px;background:transparent;display:grid;place-items:center;color:var(--muted);padding:0;transition:background .15s,color .15s,border-color .15s}
+    .icon-btn:hover{background:var(--raise);color:var(--ink)}
+    .icon-btn svg{width:16px;height:16px}
+    .icon-btn.tgl.on{color:var(--mint);background:var(--mint-bg);border-color:color-mix(in srgb, var(--mint) 20%, transparent)}
+    .icon-btn.tgl.on-ex{color:var(--coral);background:var(--coral-bg);border-color:color-mix(in srgb, var(--coral) 20%, transparent)}
+
+    /* Workspace */
+    .workspace{flex:1;min-height:0;display:grid;grid-template-columns:330px minmax(0,1fr) var(--detail-w);position:relative;transition:grid-template-columns .28s var(--ease)}
+    .workspace.has-detail{--detail-w:380px}
+    .sidebar{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:400}
+    .side-scroll{padding:14px 14px 10px;overflow:auto;flex:1;min-height:0}
+
+    /* Hero (weather-card style) */
+    .hero{position:relative;overflow:hidden;border-radius:18px;background:radial-gradient(120% 90% at 85% 0%,var(--hero-a) 0%,var(--hero-b) 55%,var(--hero-c) 100%);border:1px solid var(--line);padding:16px 16px 10px;isolation:isolate}
+    .hero::before,.hero::after{content:"";position:absolute;inset:-40px;z-index:-1;pointer-events:none;opacity:var(--rain)}
+    .hero::before{background:repeating-linear-gradient(104deg,transparent 0 11px,rgb(var(--fg) / 0.051) 11px 12px,transparent 12px 23px);background-size:240px 240px;animation:rain 2.6s linear infinite;mask:linear-gradient(#000 0,#000 45%,transparent 85%);-webkit-mask:linear-gradient(#000 0,#000 45%,transparent 85%)}
+    .hero::after{background:repeating-linear-gradient(100deg,transparent 0 31px,rgb(var(--fg) / 0.031) 31px 32px,transparent 32px 57px);background-size:300px 300px;animation:rain 4.2s linear infinite;mask:linear-gradient(#000 0,transparent 70%);-webkit-mask:linear-gradient(#000 0,transparent 70%)}
+    @keyframes rain{to{background-position:-60px 240px}}
+    .hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+    .hero-place{font-size:12px;color:var(--soft);display:flex;align-items:center;gap:6px;min-width:0}
+    .hero-place span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .hero-place svg{width:13px;height:13px;color:var(--muted)}
+    .hero-sub{font-size:11px;color:var(--muted);margin-top:3px}
+    .hero-main{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:10px}
+    .big{font-size:58px;line-height:.9;font-weight:500;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
+    .big small{font-size:22px;font-weight:500;color:var(--soft);margin-left:2px;letter-spacing:0}
+    .hero-side{text-align:right;font-size:11px;color:var(--muted);line-height:1.65}
+    .hero-side b{color:var(--soft);font-weight:500}
+    .hprog{margin-top:14px}
+    .hbar{height:8px;border-radius:8px;background:rgb(var(--fg) / .08);overflow:hidden;display:flex}
+    .hbar i{display:block;height:100%;width:0;transition:width .6s var(--ease)}
+    #hbDone{background:var(--mint)}#hbEx{background:var(--dim);opacity:.7}
+    .hlegend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:10.5px;color:var(--muted)}
+    .hlegend span{display:flex;align-items:center;gap:5px}
+    .hlegend b{color:var(--soft);font-weight:600}
+    .hlegend i{width:7px;height:7px;border-radius:2px;display:block}
+    .lg-d{background:var(--mint)}.lg-e{background:var(--dim)}.lg-r{background:rgb(var(--fg) / .15)}
+    .sticky-prog{position:sticky;top:0;height:0;z-index:20;margin:0 -14px}
+    .sp-in{position:absolute;left:0;right:0;top:-14px;display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);box-shadow:0 8px 20px rgb(0 0 0 / .12);opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .2s,transform .25s var(--ease)}
+    .sticky-prog.show .sp-in{opacity:1;transform:none;pointer-events:auto;cursor:pointer}
+    .sp-in b{font-size:15px;font-weight:600;min-width:42px;font-variant-numeric:tabular-nums}
+    .sp-in .hbar{flex:1;height:6px}
+    .sp-in span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+    #spDone{background:var(--mint)}#spEx{background:var(--dim);opacity:.7}
+    .credit{font-size:9.5px;color:var(--dim);margin-top:6px;letter-spacing:.01em}
+    .credit .linkish{font-size:9.5px;color:var(--dim)}
+    .src-list{margin:0;padding-left:16px}
+    .src-list li{margin-bottom:5px}
+    .src-list a{color:var(--soft)}
+    .author-card{border:1px solid var(--line2);border-radius:12px;padding:11px 13px;margin-top:4px}
+    .author-card b{font-size:13px}
+    .add-pop{margin-top:8px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);padding:4px;animation:pop .18s var(--ease)}
+    .add-pop button{display:block;width:100%;text-align:left;border:0;background:none;border-radius:9px;padding:8px 10px}
+    .add-pop button:hover{background:rgb(var(--fg) / .05)}
+    .add-pop b{display:block;font-size:12px;font-weight:600}
+    .add-pop span{font-size:10.5px;color:var(--muted)}
+    .curve{margin-top:10px;height:78px}
+    .curve svg{width:100%;height:100%;overflow:visible}
+    .curve text{font-size:10px;fill:var(--muted);font-family:inherit}
+    .curve text.v{fill:var(--soft);font-size:10.5px}
+    .curve stop{stop-color:var(--soft)}
+    .curve .ln{fill:none;stroke:var(--soft);stroke-width:1.4;stroke-linecap:round;stroke-dasharray:600;stroke-dashoffset:600;animation:draw 1.2s var(--ease) forwards}
+    .curve .ar{fill:url(#cg);opacity:0;animation:fade .8s .5s forwards}
+    .curve .dt{fill:var(--strong);opacity:0;animation:fade .4s .9s forwards}
+    @keyframes draw{to{stroke-dashoffset:0}}
+    @keyframes fade{to{opacity:1}}
+    .curve-empty{height:100%;display:grid;place-items:center;color:var(--dim);font-size:11px}
+    .hero-actions{display:flex;gap:6px;margin-top:12px}
+    .stat-row{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 0 2px;border-top:1px solid rgb(var(--fg) / 0.071);padding-top:9px}
+    .stat-row div{text-align:center}
+    .stat-row b{display:block;font-size:15px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+    .stat-row span{font-size:9.5px;color:var(--muted);letter-spacing:.02em}
+
+    /* Buttons */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:11px;background:var(--strong);color:var(--on-strong);font-size:12px;font-weight:500;padding:9px 13px;transition:transform .12s,background .15s,opacity .15s}
+    .btn:hover{background:var(--strong-h)}
+    .btn:active{transform:scale(.98)}
+    .btn:disabled{opacity:.4;cursor:not-allowed}
+    .btn svg{width:15px;height:15px}
+    .btn.block{width:100%}
+    .btn.ghost{background:rgb(var(--fg) / 0.051);color:var(--ink);border:1px solid rgb(var(--fg) / 0.078)}
+    .btn.ghost:hover{background:rgb(var(--fg) / 0.090)}
+    .linkish{border:0;background:none;padding:0;color:var(--soft);font-size:11px;text-decoration:underline;text-decoration-color:rgb(var(--fg) / 0.200);text-underline-offset:3px}
+    .linkish:hover{color:#fff}
+    .mini-btn{height:28px;border:1px solid var(--line2);border-radius:9px;background:transparent;font-size:11px;padding:0 10px;color:var(--soft);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;text-decoration:none;transition:background .15s}
+    .mini-btn:hover{background:var(--raise)}
+    .mini-btn.on{border-color:color-mix(in srgb, var(--mint) 27%, transparent);color:var(--mint);background:var(--mint-bg)}
+    .mini-btn:disabled{opacity:.4;cursor:not-allowed}
+    .resume-hint{margin-top:10px;font-size:11px;line-height:1.5;color:var(--muted)}
+    .resume-hint b{color:var(--soft);font-weight:500}
+
+    /* Collapsible sections */
+    details.sec{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2)}
+    details.sec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:11px 12px;user-select:none}
+    details.sec>summary::-webkit-details-marker{display:none}
+    details.sec>summary .ic{width:28px;height:28px;border-radius:9px;background:rgb(var(--fg) / 0.039);display:grid;place-items:center;color:var(--soft)}
+    details.sec>summary .ic svg{width:15px;height:15px}
+    details.sec>summary .tx{flex:1;min-width:0}
+    details.sec>summary .t{font-size:12.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    details.sec>summary .s{font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    details.sec>summary .chev{width:16px;height:16px;color:var(--dim);transition:transform .25s var(--ease)}
+    details.sec[open]>summary .chev{transform:rotate(180deg)}
+    .sec-body{padding:0 12px 12px;animation:drop .28s var(--ease)}
+    @keyframes drop{from{opacity:0;transform:translateY(-4px)}}
+    .sec-copy{font-size:11px;line-height:1.55;color:var(--muted);margin:0 0 10px}
+    .layer-controls{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;margin-top:8px}
+    input[type=range]{width:100%;accent-color:var(--soft)}
+    .field-select{width:100%;height:30px;border:1px solid var(--line2);border-radius:9px;background:var(--panel);font-size:11px;padding:0 8px;margin-top:8px;color:var(--ink)}
+
+    /* List */
+    .list-head{display:flex;align-items:center;justify-content:space-between;margin:18px 2px 9px}
+    .label{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:0}
+    .count-label{font-size:11px;color:var(--muted)}
+    .chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+    .chip{border:1px solid var(--line2);background:transparent;border-radius:99px;padding:4px 10px;font-size:11px;color:var(--muted);transition:all .15s}
+    .chip:hover{color:var(--ink);border-color:var(--line3)}
+    .chip.on{background:var(--strong);border-color:var(--strong);color:var(--on-strong)}
+    .chip .n{opacity:.6;margin-left:4px}
+    .chip.more{border-style:dashed}
+    .chips-extra{display:contents}
+    .chips-extra.closed>.chip{display:none}
+    .chips-extra.closed>.chip.on{display:inline-block}
+    .search-row{display:flex;gap:6px;margin-bottom:8px}
+    .search-wrap{position:relative;flex:1}
+    .search-wrap svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--dim);pointer-events:none}
+    .search,.inp{border:1px solid var(--line2);border-radius:10px;background:var(--panel);outline:none;transition:border-color .15s,box-shadow .15s}
+    .search{height:32px;width:100%;padding:0 10px 0 30px;font-size:12px}
+    .search:focus,.inp:focus{border-color:var(--line3);box-shadow:0 0 0 3px rgb(var(--soft-rgb) / 0.071)}
+    ::placeholder{color:var(--dim)}
+    .photo-list{display:flex;flex-direction:column;gap:1px}
+    .photo-row{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:0;background:transparent;border-radius:11px;padding:6px 7px;min-width:0;transition:background .15s;animation:rowin .35s var(--ease) both}
+    @keyframes rowin{from{opacity:0;transform:translateX(-4px)}}
+    .photo-row:hover{background:rgb(var(--fg) / 0.031)}
+    .photo-row.active{background:rgb(var(--fg) / 0.063);box-shadow:inset 2px 0 0 var(--strong)}
+    .photo-row.excluded{opacity:.42}
+    .row-no{flex:none;width:34px;font-size:12px;font-weight:500;color:var(--soft);font-variant-numeric:tabular-nums}
+    .thumb-box{width:38px;height:38px;border-radius:10px;background:var(--raise);flex:none;overflow:hidden;display:grid;place-items:center;color:var(--dim)}
+    .thumb-box img{width:100%;height:100%;object-fit:cover;display:block}
+    .thumb-box svg{width:15px;height:15px}
+    .rot-3{transform:rotate(180deg)}.rot-6{transform:rotate(90deg)}.rot-8{transform:rotate(270deg)}
+    .row-info{flex:1;min-width:0}
+    .row-name{font-size:12px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .row-meta{font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .row-meta .bad{color:var(--coral)}
+    .badge{flex:none;width:8px;height:8px;border-radius:50%;font-size:0;background:var(--dim)}
+    .badge.done{background:var(--mint)}
+    .badge.bad{background:var(--coral)}
+    .badge.pending{background:transparent;border:1.5px solid var(--dim)}
+    .badge.nogps{background:var(--sand)}
+    .badge.ex{background:var(--ex)}
+    .empty-state{padding:26px 12px;text-align:center;color:var(--muted)}
+    .empty-title{font-size:12px;color:var(--soft)}
+    .empty-copy{font-size:11px;line-height:1.5;margin-top:5px}
+
+    .side-footer{padding:10px 14px 12px;border-top:1px solid var(--line);flex:none;position:relative}
+    .footer-actions{display:grid;grid-template-columns:1fr auto;gap:6px}
+    .privacy-note{font-size:10px;color:var(--dim);line-height:1.45;margin-top:8px}
+    .menu{position:absolute;bottom:54px;right:14px;width:256px;background:var(--panel2);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--shadow);padding:5px;z-index:900;transform-origin:bottom right;animation:pop .18s var(--ease)}
+    @keyframes pop{from{opacity:0;transform:scale(.96) translateY(4px)}}
+    .menu button{width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:9px;font-size:12px;color:var(--ink)}
+    .menu button:hover{background:rgb(var(--fg) / 0.043)}
+    .menu button small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+    .menu hr{border:0;border-top:1px solid var(--line2);margin:4px 2px}
+    .menu .danger{color:var(--coral)}
+
+    /* Map */
+    .map-area{position:relative;min-width:0;background:var(--on-strong)}
+    .map{position:absolute;inset:0;z-index:0;background:var(--on-strong)}
+    .map.picking{cursor:crosshair}
+    .glass{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgb(var(--fg) / 0.078);border-radius:13px;box-shadow:var(--shadow)}
+    .map-toolbar{position:absolute;z-index:450;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:10px}
+    .map-title-card,.map-actions{pointer-events:auto}
+    .map-title-card{padding:9px 13px;min-width:0}
+    .map-title{font-size:12px;color:var(--ink)}
+    .map-subtitle{font-size:10.5px;color:var(--muted);margin-top:2px}
+    .map-actions{display:flex;gap:2px;padding:3px;align-items:center}
+    .map-action{height:30px;border:0;background:transparent;border-radius:10px;padding:0 9px;display:flex;align-items:center;gap:6px;color:var(--soft);font-size:11px;white-space:nowrap;transition:background .15s,color .15s}
+    .map-action:hover:not(:disabled){background:rgb(var(--fg) / 0.063);color:#fff}
+    .map-action.on{color:var(--mint)}
+    .map-action:disabled{opacity:.35;cursor:not-allowed}
+    .map-action svg{width:15px;height:15px}
+    .map-more{display:flex;gap:2px;max-width:0;overflow:hidden;opacity:0;transition:max-width .3s var(--ease),opacity .2s}
+    .map-actions.open .map-more{max-width:240px;opacity:1}
+    .map-actions.open #mapMoreBtn svg{transform:rotate(90deg)}
+    #mapMoreBtn svg{transition:transform .25s var(--ease)}
+    .map-empty{position:absolute;z-index:400;top:50%;left:50%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 40px));text-align:center;pointer-events:none;animation:fade .6s both}
+    .map-empty .big{font-size:44px;color:var(--ink)}
+    .map-empty h2{font-size:15px;font-weight:400;margin:12px 0 6px;color:var(--ink)}
+    .map-empty p{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
+    .pick-banner{position:absolute;z-index:460;top:66px;left:50%;transform:translateX(-50%);padding:8px 10px 8px 13px;font-size:12px;display:flex;gap:10px;align-items:center;animation:pop .2s var(--ease)}
+    .toast{position:absolute;z-index:1000;bottom:20px;left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;transition:.25s var(--ease);padding:10px 14px;font-size:12px;max-width:min(540px,calc(100% - 30px));display:flex;gap:12px;align-items:center;color:var(--ink)}
+    .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+    .toast button{border:0;background:rgb(var(--fg) / 0.102);color:#fff;border-radius:8px;padding:4px 9px;font-size:11px;flex:none}
+    .progress{position:absolute;z-index:470;left:12px;bottom:14px;width:250px;padding:11px 12px}
+    .progress-top{display:flex;justify-content:space-between;font-size:11px;color:var(--soft);margin-bottom:8px;gap:8px}
+    .bar{height:3px;border-radius:3px;background:rgb(var(--fg) / 0.078);overflow:hidden}
+    .bar>div{height:100%;width:0;background:var(--strong);transition:width .2s}
+    .leaflet-container{font-family:inherit;background:var(--on-strong)}
+    .leaflet-bar,.leaflet-control-layers{border:1px solid rgb(var(--fg) / 0.078)!important;box-shadow:var(--shadow)!important;border-radius:12px!important;overflow:hidden;background:var(--glass)!important;backdrop-filter:blur(12px)}
+    .leaflet-bar a{background:transparent!important;color:var(--soft)!important;border-bottom:1px solid rgb(var(--fg) / 0.071)!important}
+    .leaflet-bar a:hover{background:rgb(var(--fg) / 0.063)!important;color:#fff!important}
+    .leaflet-control-layers{color:var(--soft)}
+    [data-theme=dark] .leaflet-control-layers-toggle{filter:invert(.85)}
+    .leaflet-control-layers-toggle{width:36px!important;height:36px!important}
+    .leaflet-control-layers-expanded{padding:8px 12px 8px 8px}
+    .leaflet-control-attribution{background:var(--glass)!important;color:var(--dim)!important;font-size:10px}
+    .leaflet-control-attribution a{color:var(--muted)!important}
+    .leaflet-control-scale-line{background:var(--glass);border-color:var(--muted);color:var(--soft)}
+    .leaflet-image-layer.pm-raster{image-rendering:pixelated}
+    .pm-icon{background:none;border:0}
+    .pm-pin{width:24px;height:24px;border-radius:50%;background:var(--glass);border:1.5px solid var(--soft);box-shadow:0 2px 10px #000a;display:grid;place-items:center;font-size:10px;font-weight:500;color:var(--strong);font-variant-numeric:tabular-nums;transition:transform .2s var(--ease)}
+    .pm-pin.done{background:var(--mint);border-color:var(--on-strong);color:var(--on-strong)}
+    .pm-pin.bad{background:var(--coral);border-color:var(--on-strong);color:var(--on-strong)}
+    .pm-pin.ex{background:var(--ex);border-color:var(--on-strong);color:var(--muted);opacity:.8}
+    .pm-pin.manual{border-style:dashed}
+    .pm-pin.active{transform:scale(1.4);box-shadow:0 0 0 3px var(--on-strong),0 0 0 5px var(--strong),0 4px 14px #000c}
+    .pm-pin.active::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px solid var(--strong);animation:ping 1.6s var(--ease) infinite}
+    @keyframes ping{from{transform:scale(.8);opacity:.9}to{transform:scale(1.8);opacity:0}}
+    .no-labels .pm-pin{width:12px;height:12px;font-size:0}
+    .leaflet-tooltip.pm-tip{background:var(--glass);color:var(--ink);border:1px solid rgb(var(--fg) / 0.102);border-radius:9px;box-shadow:var(--shadow);font-size:11px;padding:5px 8px}
+    .leaflet-tooltip.pm-tip::before{border-top-color:var(--glass)}
+
+    /* Sort view */
+    .sort-view{position:absolute;inset:0;z-index:600;background:var(--bg);display:flex;flex-direction:column;animation:fade .25s both}
+    .sort-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+    .sort-head h3{margin:0;font-size:15px;font-weight:400}
+    .sort-head p{margin:4px 0 0;font-size:11px;color:var(--muted)}
+    .sort-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .sort-grid{flex:1;overflow:auto;padding:16px 18px 30px;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;align-content:start}
+    .sort-card{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:0;overflow:hidden;text-align:left;transition:transform .15s,border-color .15s;animation:fade .3s both}
+    .sort-card:hover{border-color:var(--line3);transform:translateY(-1px)}
+    .sort-card .sc-img{aspect-ratio:4/3;background:var(--raise);overflow:hidden;display:grid;place-items:center}
+    .sort-card .sc-img img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .2s,opacity .2s}
+    .sort-card .sc-img .rot-6,.sort-card .sc-img .rot-8{width:75%;height:133%}
+    .sort-card .sc-meta{padding:7px 9px;font-size:11px;display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+    .sort-card .sc-meta b{font-size:14px;font-weight:500}
+    .sort-card .sc-meta span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .sort-card .sc-flag{position:absolute;top:8px;right:8px;border-radius:99px;font-size:10px;padding:3px 8px;background:var(--glass);color:var(--soft);backdrop-filter:blur(6px)}
+    .sort-card.excluded .sc-img img{opacity:.3;filter:grayscale(1)}
+    .sort-card.excluded .sc-flag{color:var(--coral)}
+
+    /* Detail */
+    .detail{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;z-index:420}
+    .workspace.has-detail .detail-scroll>*{animation:rise .35s var(--ease) both}
+    .workspace.has-detail .detail-scroll>*:nth-child(2){animation-delay:.03s}.workspace.has-detail .detail-scroll>*:nth-child(3){animation-delay:.06s}.workspace.has-detail .detail-scroll>*:nth-child(4){animation-delay:.09s}
+    @keyframes rise{from{opacity:0;transform:translateY(6px)}}
+    .detail-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 10px 16px}
+    .detail-no{font-size:30px;font-weight:500;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+    .detail-sub{font-size:11px;color:var(--muted);margin-top:4px}
+    .detail-nav{display:flex;gap:2px}
+    .detail-scroll{flex:1;overflow:auto;padding:4px 16px 18px}
+    .photo-box{position:relative;border-radius:16px;overflow:hidden;background:var(--raise);cursor:zoom-in}
+    .photo-box img{display:block;width:100%;max-height:290px;object-fit:contain;background:#05070c}
+    .photo-box .expand{position:absolute;right:8px;bottom:8px;width:30px;height:30px;border-radius:9px;border:0;background:var(--glass);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px)}
+    .photo-box .expand svg{width:14px;height:14px}
+    .photo-cap{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:11px;color:var(--muted)}
+    .photo-cap span:first-child{overflow-wrap:anywhere}
+    .layer-hit{margin-top:12px;border-radius:12px;padding:9px 11px;background:rgb(var(--fg) / 0.027);border:1px solid var(--line);font-size:11px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .layer-hit b{color:var(--ink);font-weight:500}
+    .form{margin-top:14px;display:flex;flex-direction:column;gap:12px}
+    .form label{display:block;font-size:11px;color:var(--muted)}
+    .form label .hint{color:var(--dim)}
+    .inp{width:100%;height:38px;padding:0 11px;font-size:13px;margin-top:5px}
+    .inp.lg{height:44px;font-size:15px}
+    textarea.inp{height:64px;padding:9px 11px;resize:vertical;font-size:12px}
+    .quick{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+    .quick button{border:1px solid var(--line2);background:transparent;border-radius:99px;padding:4px 9px;font-size:11px;color:var(--soft);transition:all .15s}
+    .quick button:hover{background:rgb(var(--fg) / 0.051);color:#fff}
+    .quick button.same{border-style:dashed;color:var(--mint)}
+    .match{font-size:11px;border-radius:10px;padding:7px 10px;display:flex;gap:7px;align-items:center;transition:background .2s,color .2s}
+    .match::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+    .match.ok{background:var(--mint-bg);color:var(--mint)}
+    .match.no{background:var(--coral-bg);color:var(--coral)}
+    .match.wait{background:rgb(var(--fg) / 0.024);color:var(--dim)}
+    .kv{font-size:11px}
+    .kv-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid rgb(var(--fg) / 0.031)}
+    .kv-row span:first-child{color:var(--muted)}
+    .kv-row span:last-child{color:var(--soft);text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+    .kv-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+    .desc{margin-top:10px;font-size:11px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+    .kbd-hint{margin-top:14px;font-size:10px;color:var(--dim);line-height:1.8}
+    kbd{font:10px ui-monospace,SFMono-Regular,Consolas,monospace;border:1px solid var(--line2);border-radius:5px;padding:0 4px;color:var(--soft)}
+    .btn kbd{border-color:rgb(var(--on-rgb) / .2);color:var(--on-strong)}
+
+    /* Lightbox & modal */
+    .lightbox{position:fixed;inset:0;z-index:2000;background:#05070cf2;display:flex;flex-direction:column;animation:fade .2s both}
+    .lb-stage{flex:1;min-height:0;overflow:auto;display:grid;place-items:center}
+    .lb-stage img{max-width:100vw;max-height:calc(100vh - 56px);object-fit:contain;cursor:zoom-in}
+    .lb-stage.zoom img{max-width:none;max-height:none;cursor:zoom-out}
+    .lb-bar{flex:none;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;color:#fff;gap:10px}
+    .lb-bar .t{font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .lb-bar .b{display:flex;gap:6px}
+    .lb-bar button{height:32px;border:1px solid rgb(var(--fg) / 0.102);border-radius:10px;background:transparent;color:var(--soft);padding:0 12px;font-size:12px}
+    .lb-bar button:hover{background:rgb(var(--fg) / 0.071);color:#fff}
+    .modal-back{position:fixed;inset:0;z-index:1500;background:#03050acc;backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px;animation:fade .2s both}
+    .modal{background:var(--panel);border:1px solid var(--line2);border-radius:20px;box-shadow:var(--shadow);width:min(760px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;animation:pop .25s var(--ease)}
+    .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 10px}
+    .modal-head h3{margin:0;font-size:16px;font-weight:400}
+    .modal-body{padding:6px 18px 20px;overflow:auto;font-size:12px;line-height:1.6;color:var(--soft)}
+    .modal-body h4{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:500;margin:18px 0 8px}
+    .modal-body p{margin:0 0 10px}
+    .modal-body b{color:var(--ink);font-weight:500}
+    .metric-row{display:flex;gap:22px;flex-wrap:wrap;margin:4px 0 16px}
+    .metric b{display:block;font-size:34px;font-weight:500;letter-spacing:-.03em;color:var(--ink);line-height:1.05}
+    .metric span{font-size:10.5px;color:var(--muted)}
+    .tbl-wrap{overflow:auto;border:1px solid var(--line2);border-radius:12px}
+    table.tbl{border-collapse:collapse;font-size:11px;width:100%}
+    .tbl th,.tbl td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:6px 8px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .tbl th{background:rgb(var(--fg) / 0.024);font-weight:400;color:var(--muted)}
+    .tbl td{color:var(--ink)}
+    .tbl td.diag{background:var(--mint-bg);color:var(--mint)}
+    .tbl td.left,.tbl th.left{text-align:left}
+    .tbl input{width:100%;min-width:140px;height:28px;border:1px solid var(--line2);border-radius:8px;padding:0 8px;font-size:11px;background:var(--panel)}
+    .swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle}
+    .opt-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .opt{border:1px solid var(--line2);border-radius:13px;padding:11px 12px;display:flex;gap:9px;align-items:flex-start;cursor:pointer;transition:border-color .15s,background .15s}
+    .opt:hover{border-color:var(--line3)}
+    .opt:has(input:checked){border-color:rgb(var(--soft-rgb) / 0.400);background:rgb(var(--fg) / 0.031)}
+    .opt input{margin-top:2px;accent-color:var(--strong)}
+    .opt b{font-size:12px}
+    .opt span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.45}
+    .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+    .help-grid{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;align-items:center}
+    ol.steps{padding-left:18px;margin:0 0 8px}
+    ol.steps li{margin-bottom:7px}
+
+    .sidebar-toggle{display:none}
+    @media(max-width:1180px){.workspace{grid-template-columns:310px minmax(0,1fr) 0px}.detail{display:none}.workspace.has-detail .detail{display:flex;position:absolute;top:0;right:0;bottom:0;width:370px;box-shadow:-20px 0 50px #0008;animation:slidein .3s var(--ease)}.workspace.has-detail .map-toolbar{right:384px}}
+    @keyframes slidein{from{transform:translateX(30px);opacity:0}}
+    @media(max-width:850px){.brand-sub{display:none}.map-action .action-text{display:none}.map-action{width:32px;justify-content:center;padding:0}}
+    @media(max-width:640px){
+      .app{min-height:500px}.topbar{height:50px;padding:0 12px}.pill .ptxt{display:none}
+      .workspace,.workspace.has-detail{display:block}.map-area{position:absolute;inset:0}
+      .sidebar{position:absolute;top:0;bottom:0;left:0;width:min(330px,90vw);box-shadow:20px 0 50px #0008;transition:transform .28s var(--ease)}
+      .sidebar.collapsed{transform:translateX(-105%)}
+      .sidebar-toggle{position:absolute;display:grid;place-items:center;z-index:460;left:12px;top:64px;width:36px;height:36px;color:var(--soft)}
+      .sidebar-toggle svg{width:17px;height:17px}
+      .map-toolbar{left:58px}.map-title-card{display:none}
+      .workspace.has-detail .detail{position:absolute;left:0;right:0;bottom:0;top:auto;width:auto;height:64%;border-left:0;border-top:1px solid var(--line2);border-radius:22px 22px 0 0;box-shadow:0 -20px 50px #0009;animation:sheet .32s var(--ease)}
+      @keyframes sheet{from{transform:translateY(40px);opacity:0}}
+      .workspace.has-detail .map-toolbar{right:12px}
+      .opt-grid{grid-template-columns:1fr}
+    }
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.curve stop{stop-color:var(--soft)}
+    .curve .ln{stroke-dashoffset:0}.curve .ar,.curve .dt{opacity:1}}
+  
+    .brand-name{font-weight:600}.detail-no{font-weight:600}.big{font-weight:500;letter-spacing:-.05em}
+    .t,.card-title,.modal-head h3,.sort-head h3,.map-title{font-weight:600}
+    .chip.on,.btn{font-weight:600}
+    .theme-ico-sun{display:none}[data-theme=light] .theme-ico-sun{display:block}[data-theme=light] .theme-ico-moon{display:none}
+    body,.sidebar,.detail,.hero,details.sec,.glass{transition:background-color .3s,border-color .3s,color .3s}
+    .sheet-handle{display:none}
+
+    /* ---------- Mobile: lebih sederhana ---------- */
+    @media(max-width:640px){
+      body{font-size:14px}
+      .brand-sub,.privacy-note,.kbd-hint,.map-title-card,#pickFilesWrap,.photo-cap #dCoordShort{display:none!important}
+      .side-scroll{padding:12px 12px 8px}
+      .hero{padding:14px 14px 10px;border-radius:16px}
+      .big{font-size:42px}.big small{font-size:18px}
+      .hero-main{margin-top:6px}
+      .stat-row{margin-top:8px}
+      .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+      .chips::-webkit-scrollbar{display:none}
+      .chip{flex:none;padding:7px 12px;font-size:12px}
+      .search,.inp,.field-select,textarea.inp{font-size:16px}
+      .search{height:40px}.inp{height:44px}.inp.lg{height:48px}
+      #sortBtn{height:40px!important}
+      .photo-row{padding:8px 6px;gap:10px}
+      .thumb-box{width:46px;height:46px}
+      .row-name{font-size:13px}.row-meta{font-size:11.5px}
+      .badge{width:10px;height:10px}
+      .side-footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+      .btn{padding:12px 14px;font-size:13.5px}
+      .sidebar{width:100vw!important;border-right:0}
+      .sidebar-toggle{top:12px!important;width:42px!important;height:42px!important}
+      .map-toolbar{left:64px!important}
+      .map-action{width:40px;height:40px}
+      .workspace.has-detail .detail{height:70%!important;transition:height .3s var(--ease)}
+      .workspace.has-detail .detail.full{height:calc(100% - 8px)!important}
+      .sheet-handle{display:block;flex:none;height:22px;cursor:grab;position:relative}
+      .sheet-handle::before{content:"";position:absolute;left:50%;top:9px;width:40px;height:4px;border-radius:4px;background:var(--line3);transform:translateX(-50%)}
+      .detail-head{padding:0 10px 8px 16px}
+      .detail-no{font-size:26px}
+      .detail-nav #dPrev,.detail-nav #dNext{display:none}
+      .detail-scroll{padding:0 14px calc(18px + env(safe-area-inset-bottom))}
+      .photo-box img{max-height:200px}
+      .detail.full .photo-box img{max-height:46vh}
+      .quick button{padding:7px 11px;font-size:12.5px}
+      .mob-nav{display:flex!important}
+      .modal-back{padding:0;align-items:end}
+      .modal{border-radius:20px 20px 0 0;max-height:92vh;width:100%}
+      .lb-bar{height:auto;padding:10px 12px calc(10px + env(safe-area-inset-bottom));flex-wrap:wrap}
+    }
+    .mob-nav{display:none;gap:8px;margin-top:10px}
+    .photo-box .expand{background:#0b0f17b0!important;color:#fff!important}
+    @media(max-width:640px){
+      .sidebar{z-index:700}
+      .sidebar-toggle{z-index:710!important}
+      .side-scroll{padding-top:62px!important}
+      .sp-in{padding-left:64px;top:-62px;min-height:66px}
+      .workspace.has-detail .detail{z-index:650}
+      .sidebar:not(.collapsed)~.map-area .map-toolbar{opacity:0;pointer-events:none}
+      .workspace.has-detail .detail.full~.sidebar-toggle,.workspace.has-detail:has(.detail.full) .sidebar-toggle{display:none!important}
+    }
+    .mob-nav button{flex:1}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg></div><span class="brand-name">PhotoMap</span><span class="brand-sub">cek penggunaan lahan</span></div>
+    <div class="top-right">
+      <span class="pill" id="savePill" title="Nomor, status, dan isian disimpan di browser ini"><i></i><span class="ptxt" id="saveText">Diproses lokal</span></span>
+      <button class="icon-btn" id="themeBtn" title="Ganti mode terang/gelap" aria-label="Ganti mode terang/gelap"><svg class="theme-ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg><svg class="theme-ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg></button>
+      <button class="icon-btn" id="helpBtn" title="Panduan & pintasan (?)" aria-label="Panduan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+    </div>
+  </header>
+  <main class="workspace" id="workspace">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-scroll" id="sideScroll">
+        <div class="sticky-prog" id="stickyProg" aria-hidden="true"><div class="sp-in"><b id="spPct">0%</b><div class="hbar"><i id="spDone"></i><i id="spEx"></i></div><span id="spTxt">0/0</span></div></div>
+        <section class="hero" id="hero">
+          <div class="hero-top">
+            <div style="min-width:0">
+              <div class="hero-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10Z"/></svg><span id="folderName">Belum ada folder</span></div>
+              <div class="hero-sub" id="heroSub">Pilih folder foto lapangan untuk mulai</div>
+            </div>
+            
+          </div>
+          <div class="hero-main">
+            <div class="big" id="heroPct">–<small>%</small></div>
+            <div class="hero-side" id="heroSide">selesai dicek</div>
+          </div>
+          <div class="hprog" id="hprog" hidden><div class="hbar"><i id="hbDone"></i><i id="hbEx"></i></div><div class="hlegend"><span><i class="lg-d"></i>selesai <b id="lgDone">0</b></span><span><i class="lg-e"></i>dikeluarkan <b id="lgEx">0</b></span><span><i class="lg-r"></i>belum <b id="lgRest">0</b></span></div></div>
+          <div class="stat-row" id="statRow" hidden>
+            <div><b id="sActive">0</b><span>sampel</span></div>
+            <div><b id="sDone">0</b><span>selesai</span></div>
+            <div><b id="sEx">0</b><span>dikeluarkan</span></div>
+            <div><b id="sNoGps">0</b><span>tanpa GPS</span></div>
+          </div>
+          <div class="hero-actions" id="heroStart">
+            <button class="btn block" id="pickFolder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13"/></svg>Pilih folder foto</button>
+          </div>
+          <div class="hero-actions" id="heroMore" hidden>
+            <button class="btn ghost block" id="addPhotos" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>Tambah foto</button>
+            <button class="btn ghost" id="switchProject" type="button" title="Buka folder lapangan lain" style="white-space:nowrap">Ganti proyek</button>
+          </div>
+          <div class="add-pop" id="addPop" hidden><button type="button" id="addFolder"><b>Pilih folder</b><span>Pilih ulang folder lengkap; foto yang sudah ada dilewati</span></button><button type="button" id="addFiles"><b>Pilih file</b><span>Hanya foto susulan tertentu</span></button></div>
+          <div class="resume-hint" id="resumeHint" hidden></div>
+          <div style="margin-top:8px;text-align:center" id="pickFilesWrap"><button class="linkish" id="pickFiles" type="button">atau pilih beberapa file</button></div>
+        </section>
+
+        <details class="sec" id="layerCard">
+          <summary><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg></span><span class="tx"><div class="t" id="layerTitle">Layer interpretasi</div><div class="s" id="layerState">Opsional · TIF, SHP (.zip), GeoJSON</div></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="sec-body">
+            <p class="sec-copy" id="layerCopy">GeoTIFF hasil interpretasi (sertakan .tif.aux.xml agar nama kelas ikut terbaca), Shapefile dalam .zip, atau GeoJSON.</p>
+            <button class="btn ghost block" id="pickLayer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 13v5.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V13"/></svg>Unggah layer</button>
+            <div id="layerTools" hidden>
+              <select class="field-select" id="fieldSelect" hidden aria-label="Kolom kelas"></select>
+              <div class="layer-controls">
+                <input type="range" id="opacity" min="0" max="1" step="0.05" value="0.6" aria-label="Transparansi layer">
+                <button class="mini-btn on" id="layerVis" type="button">Tampil</button>
+                <button class="mini-btn" id="layerLegend" type="button">Legenda</button>
+              </div>
+              <div class="layer-controls" style="grid-template-columns:1fr auto">
+                <button class="mini-btn" id="autoFill" type="button" style="justify-content:center">Isi interpretasi awal dari layer</button>
+                <button class="mini-btn" id="layerRemove" type="button">Hapus</button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <div class="list-head"><p class="label">Foto</p><span class="count-label" id="listCount">0 foto</span></div>
+        <div class="chips" id="chips">
+          <button class="chip on" data-f="aktif">Sampel<span class="n" id="cAktif"></span></button>
+          <button class="chip" data-f="belum">Belum<span class="n" id="cBelum"></span></button>
+          <button class="chip" data-f="selesai">Selesai<span class="n" id="cSelesai"></span></button>
+          <span class="chips-extra closed" id="chipsExtra">
+            <button class="chip" data-f="beda">Tidak sesuai<span class="n" id="cBeda"></span></button>
+            <button class="chip" data-f="nogps">Tanpa GPS<span class="n" id="cNoGps"></span></button>
+            <button class="chip" data-f="keluar">Dikeluarkan<span class="n" id="cKeluar"></span></button>
+            <button class="chip" data-f="semua">Semua</button>
+          </span>
+          <button class="chip more" id="chipsMore" type="button">+ filter</button>
+        </div>
+        <div class="search-row">
+          <label class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.5 4.5"/></svg><input class="search" id="searchInput" type="search" placeholder="Cari nomor, file, kelas" autocomplete="off" aria-label="Cari"></label>
+          <button class="mini-btn" id="sortBtn" disabled style="height:32px" title="Galeri untuk memilah foto UBST dan non-UBST">Sortir</button>
+        </div>
+        <div class="photo-list" id="photoList"><div class="empty-state"><div class="empty-title">Belum ada foto</div><div class="empty-copy">Setiap foto langsung diberi nomor sesuai waktu pemotretan.</div></div></div>
+      </div>
+      <footer class="side-footer">
+        <div class="footer-actions">
+          <button class="btn" id="exportBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M5 17v3h14v-3"/></svg>Ekspor tabel</button>
+          <button class="icon-btn" id="moreBtn" title="Lainnya" aria-label="Lainnya" style="width:38px;height:38px;border-color:var(--line2)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        </div>
+        <div class="menu" id="moreMenu" hidden>
+          <button id="accBtn" disabled><div>Uji akurasi<small>Matriks konfusi, akurasi keseluruhan, Kappa</small></div></button>
+          <hr>
+          <button id="mBackup"><div>Simpan cadangan proyek<small>File .json untuk pindah perangkat/browser</small></div></button>
+          <button id="mRestore"><div>Muat cadangan proyek<small>Pulihkan nomor & isian dari .json</small></div></button>
+          <hr>
+          <button id="mClasses"><div>Atur daftar kelas PL<small>Saran isian interpretasi & aktual</small></div></button>
+          <button id="mRenumber"><div>Nomori ulang sampel aktif<small>1, 2, 3… urut waktu</small></div></button>
+          <hr>
+          <button id="mReset" class="danger"><div>Hapus data proyek ini<small>Nomor, status, dan isian dihapus</small></div></button>
+        </div>
+        <div class="privacy-note">Foto tidak diunggah ke mana pun. Data tersimpan otomatis di browser ini.</div>
+        <div class="credit">© 2026 Ageng Haryo Widagdo · Please do not duplicate · <button class="linkish" id="creditBtn" type="button">Sumber</button></div>
+      </footer>
+    </aside>
+    <button class="sidebar-toggle glass" id="sidebarToggle" aria-label="Tampilkan atau sembunyikan panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+
+    <section class="map-area" aria-label="Peta foto">
+      <div id="map" class="map"></div>
+      <div class="map-toolbar">
+        <div class="map-title-card glass"><div class="map-title">Peta sampel</div><div class="map-subtitle" id="mapSubtitle">Titik foto dari koordinat GPS</div></div>
+        <div class="map-actions glass" id="mapActions">
+          <button class="map-action" id="fitBtn" disabled title="Zoom ke semua titik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg><span class="action-text">Semua titik</span></button>
+          <div class="map-more">
+            <button class="map-action on" id="labelBtn" title="Nomor di titik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></svg><span class="action-text">Nomor</span></button>
+            <button class="map-action" id="trackBtn" disabled title="Jalur berdasarkan waktu foto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M7.5 16.5c3-1 1-5 4.5-6s3.5-2 4.5-3" stroke-dasharray="2.5 2.5"/></svg><span class="action-text">Jalur</span></button>
+          </div>
+          <button class="map-action" id="mapMoreBtn" title="Opsi peta" aria-label="Opsi peta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+        </div>
+      </div>
+      <div class="map-empty glass" id="mapEmpty" style="padding:24px 22px"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.3" style="color:var(--soft)"><path d="M3 6.5 8.5 4l7 2.5L21 4v13.5L15.5 20l-7-2.5L3 20V6.5Z"/><path d="M8.5 4v13.5M15.5 6.5V20"/></svg><h2>Peta menunggu foto lapangan</h2><p>Pilih folder di panel kiri. Titik foto muncul di sini, bernomor sesuai urutan pemotretan.</p></div>
+      <div class="pick-banner glass" id="pickBanner" hidden><span id="pickText">Klik peta untuk menaruh lokasi</span><button class="mini-btn" id="pickCancel">Batal</button></div>
+      <div class="progress glass" id="progress" hidden><div class="progress-top"><span id="progressLabel">Membaca metadata…</span><span id="progressCount">0 / 0</span></div><div class="bar"><div id="progressFill"></div></div></div>
+      <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+
+      <div class="sort-view" id="sortView" hidden>
+        <div class="sort-head">
+          <div><h3>Sortir foto UBST</h3><p>Klik foto untuk mengeluarkan atau mengembalikan. <kbd>Shift</kbd> + klik untuk satu rentang.</p></div>
+          <div class="sort-tools"><span class="count-label" id="sortCount"></span><button class="mini-btn" id="sortOnlyKept" type="button">Sembunyikan yang dikeluarkan</button><button class="btn" id="sortDone" type="button">Selesai</button></div>
+        </div>
+        <div class="sort-grid" id="sortGrid"></div>
+      </div>
+    </section>
+
+    <aside class="detail" id="detail" aria-label="Detail foto">
+      <div class="sheet-handle" id="sheetHandle" title="Geser/ketuk untuk perbesar"></div>
+      <div class="detail-head">
+        <div style="min-width:0"><div class="detail-no" id="dNo">000</div><div class="detail-sub" id="dSub"></div></div>
+        <div class="detail-nav">
+          <button class="icon-btn tgl" id="dDone" type="button" title="Tandai selesai (D)" aria-label="Tandai selesai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span hidden></span></button>
+          <button class="icon-btn tgl" id="dEx" type="button" title="Keluarkan dari sampel (X)" aria-label="Keluarkan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg><span hidden></span></button>
+          <button class="icon-btn" id="dPrev" title="Sebelumnya (←)" aria-label="Sebelumnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button class="icon-btn" id="dNext" title="Berikutnya (→)" aria-label="Berikutnya"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 5 7 7-7 7"/></svg></button>
+          <button class="icon-btn" id="dClose" title="Tutup (Esc)" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="detail-scroll" id="detailScroll">
+        <div>
+          <div class="photo-box" id="dPhotoBox"><img id="dImg" alt=""><button class="expand" id="dExpand" title="Layar penuh (F)" aria-label="Layar penuh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button></div>
+          <div class="photo-cap"><span id="dFile"></span><span id="dCoordShort"></span></div>
+        </div>
+        <div class="layer-hit" id="dLayer" hidden></div>
+        <div class="form">
+          <label>Interpretasi awal <span class="hint">· dari peta/citra</span>
+            <input class="inp" id="fAwal" list="classList" autocomplete="off" placeholder="mis. Sawah irigasi">
+          </label>
+          <label>Aktual <span class="hint">· hasil cek foto</span>
+            <input class="inp lg" id="fAktual" list="classList" autocomplete="off" placeholder="Ketik atau pilih kelas">
+            <div class="quick" id="quick"></div>
+          </label>
+          <div class="match wait" id="dMatch">Isi interpretasi awal dan aktual</div>
+          <button class="btn" id="saveNext" type="button">Selesai & lanjut <kbd>Enter</kbd></button>
+          <div class="mob-nav"><button class="btn ghost" id="mPrev" type="button">← Sebelumnya</button><button class="btn ghost" id="mNext" type="button">Berikutnya →</button></div>
+        </div>
+        <div>
+          <details class="sec" id="secLoc">
+            <summary><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg></span><span class="tx"><div class="t">Lokasi & info foto</div><div class="s" id="locSum">Koordinat, UTM, salin, koreksi</div></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="sec-body"><div class="kv" id="dKv"></div><div class="desc" id="dDesc"></div></div>
+          </details>
+          <details class="sec" id="secKet">
+            <summary><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 5h14v10H9l-4 4V5Z"/></svg></span><span class="tx"><div class="t">Keterangan</div><div class="s" id="ketSum">Opsional</div></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="sec-body"><textarea class="inp" id="fKet" placeholder="Catatan kondisi, alasan perbedaan, dll."></textarea></div>
+          </details>
+        </div>
+        <div class="kbd-hint"><kbd>←</kbd> <kbd>→</kbd> pindah · <kbd>D</kbd> selesai · <kbd>X</kbd> keluarkan · <kbd>F</kbd> layar penuh · <kbd>?</kbd> panduan</div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lb-stage" id="lbStage"><img id="lbImg" alt=""></div>
+  <div class="lb-bar"><div class="t" id="lbTitle"></div><div class="b"><button id="lbPrev">←</button><button id="lbNext">→</button><button id="lbClose">Tutup</button></div></div>
+</div>
+<div class="modal-back" id="modal" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h3 id="modalTitle"></h3><button class="icon-btn" id="modalClose" aria-label="Tutup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="modal-body" id="modalBody"></div></div></div>
+
+<datalist id="classList"></datalist>
+<input id="folderInput" type="file" accept="image/jpeg,image/tiff,.jpg,.jpeg,.tif,.tiff" webkitdirectory directory multiple hidden>
+<input id="filesInput" type="file" accept="image/jpeg,image/tiff,.jpg,.jpeg,.tif,.tiff" multiple hidden>
+<input id="layerInput" type="file" accept=".tif,.tiff,.xml,.zip,.geojson,.json" multiple hidden>
+<input id="projectInput" type="file" accept=".json,application/json" hidden>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const CDN = {
+    exif: 'https://cdn.jsdelivr.net/npm/exifreader@4.44.0/dist/exif-reader.js',
+    geotiff: 'https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js',
+    proj4: 'https://cdn.jsdelivr.net/npm/proj4@2.12.1/dist/proj4.js',
+    exceljs: 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+    shp: 'https://cdn.jsdelivr.net/npm/shpjs@6.2.0/dist/shp.min.js'
+  };
+  const PREFIX = 'photomap.v2:';
+  const SLICE = 256 * 1024;
+  const DEFAULT_CLASSES = ['Permukiman','Sawah irigasi','Sawah tadah hujan','Tegalan/Ladang','Kebun campuran','Perkebunan','Hutan','Semak belukar','Padang rumput','Lahan terbuka','Tubuh air','Tambak','Industri','Perdagangan dan jasa','Fasilitas umum','Jalan','Lapangan olahraga','Pemakaman'];
+  const PALETTE = ['#e6194b','#3cb44b','#ffe119','#4363d8','#f58231','#911eb4','#46f0f0','#f032e6','#bcf60c','#fabebe','#008080','#e6beff','#9a6324','#fffac8','#800000','#aaffc3','#808000','#ffd8b1','#000075','#808080'];
+
+  // ---------- State ----------
+  let records = [];            // all photos in current session
+  let byKey = new Map();
+  let store = null;            // persisted project data
+  let activeKey = null;
+  let filter = 'aktif';
+  let showLabels = true, showTrack = false;
+  let locPick = null;          // record waiting for manual location
+  let layer = null;            // loaded interpretation layer
+  let layerVersion = 0;
+  let toastTimer, saveTimer, runToken = 0, lastSortClick = null, sortHideEx = false;
+  const rowEls = new Map();
+  const markers = new Map();
+
+  // ---------- Utils ----------
+  const scriptCache = {};
+  function loadScript(url){
+    if(!scriptCache[url]) scriptCache[url] = new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = url; s.async = true;
+      s.onload = () => res(); s.onerror = () => { delete scriptCache[url]; rej(new Error('Gagal memuat library. Pastikan internet aktif dan CDN tidak diblokir.')); };
+      document.head.append(s);
+    });
+    return scriptCache[url];
+  }
+  const safe = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pad = n => '#' + String(n ?? 0).padStart(3, '0');
+  const norm = s => String(s ?? '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('id-ID');
+  const fmtNum = n => Number(n).toLocaleString('id-ID');
+  const fmtDate = (v, short) => { if(!v) return 'Tanggal tidak tersedia'; const d = new Date(v); return Number.isNaN(d.getTime()) ? String(v) : new Intl.DateTimeFormat('id-ID', short ? {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'} : {dateStyle:'medium',timeStyle:'short'}).format(d); };
+  const latOf = r => r.m.mlat ?? r.gpsLat;
+  const lonOf = r => r.m.mlon ?? r.gpsLon;
+  const hasLoc = r => latOf(r) != null && lonOf(r) != null;
+  const isBad = r => !!(r.m.awal && r.m.aktual && norm(r.m.awal) !== norm(r.m.aktual));
+  const isMobile = () => window.matchMedia('(max-width:640px)').matches;
+  const isTyping = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+  function download(blob, name){ const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); }
+  const fileStem = () => (store?.folder || 'photomap').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'photomap';
+  async function copyText(text, msg){ try{ await navigator.clipboard.writeText(text); toast(msg || 'Disalin'); }catch{ toast('Clipboard tidak tersedia di browser ini'); } }
+
+  function toast(message, action){
+    const el = $('toast'); el.innerHTML = '';
+    const span = document.createElement('span'); span.textContent = message; el.append(span);
+    if(action){ const b = document.createElement('button'); b.textContent = action.label; b.onclick = () => { el.classList.remove('show'); action.fn(); }; el.append(b); }
+    el.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), action ? 6000 : 3800);
+  }
+  function setProgress(label, done, total){
+    const box = $('progress'); if(label == null){ box.hidden = true; return; }
+    box.hidden = false; $('progressLabel').textContent = label; $('progressCount').textContent = total ? `${fmtNum(done)} / ${fmtNum(total)}` : '';
+    $('progressFill').style.width = total ? `${done / total * 100}%` : '100%';
+  }
+  function setSave(state){
+    const p = $('savePill'); p.classList.toggle('saving', state === 'saving'); p.classList.toggle('error', state === 'error');
+    $('saveText').textContent = state === 'saving' ? 'Menyimpan…' : state === 'error' ? 'Gagal menyimpan' : 'Tersimpan otomatis';
+  }
+
+  // ---------- UTM ----------
+  function toUTM(lat, lon){
+    const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), e4 = e2 * e2, e6 = e4 * e2;
+    const zone = Math.min(60, Math.floor((lon + 180) / 6) + 1);
+    const lon0 = ((zone - 1) * 6 - 180 + 3) * Math.PI / 180, phi = lat * Math.PI / 180, lam = lon * Math.PI / 180;
+    const s = Math.sin(phi), c = Math.cos(phi), t = Math.tan(phi);
+    const N = a / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep2 * c * c, A = c * (lam - lon0);
+    const M = a * ((1 - e2/4 - 3*e4/64 - 5*e6/256) * phi - (3*e2/8 + 3*e4/32 + 45*e6/1024) * Math.sin(2*phi) + (15*e4/256 + 45*e6/1024) * Math.sin(4*phi) - (35*e6/3072) * Math.sin(6*phi));
+    const x = k0 * N * (A + (1 - T + C) * A**3 / 6 + (5 - 18*T + T*T + 72*C - 58*ep2) * A**5 / 120) + 500000;
+    let y = k0 * (M + N * t * (A*A/2 + (5 - T + 9*C + 4*C*C) * A**4 / 24 + (61 - 58*T + T*T + 600*C - 330*ep2) * A**6 / 720));
+    if(lat < 0) y += 10000000;
+    return {x, y, zone: `${zone}${lat < 0 ? 'S' : 'N'}`};
+  }
+
+  // ---------- Storage ----------
+  const storeKey = folder => PREFIX + 'project:' + folder;
+  function listProjects(){
+    const out = [];
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i); if(!k || !k.startsWith(PREFIX + 'project:')) continue;
+      try{ const s = JSON.parse(localStorage.getItem(k)); if(s && s.photos) out.push(s); }catch{}
+    }
+    return out.sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  }
+  function newStore(folder){ return {app:'photomap', version:2, folder, nextNo:1, photos:{}, classes:null, created:Date.now(), updated:Date.now()}; }
+  function pickStore(folder, keys){
+    let s = null; try{ s = JSON.parse(localStorage.getItem(storeKey(folder))); }catch{}
+    if(s && s.photos && keys.some(k => s.photos[k])) return {store:s, resumed:true};
+    // Folder renamed or files picked manually: look for the project with the most matching photos
+    let best = null, bestHit = 0;
+    for(const p of listProjects()){ let hit = 0; for(const k of keys) if(p.photos[k]) hit++; if(hit > bestHit){ best = p; bestHit = hit; } }
+    if(best && bestHit >= Math.max(1, keys.length * 0.3)) return {store:best, resumed:true, other:best.folder !== folder};
+    return {store: s && s.photos ? s : newStore(folder), resumed:false};
+  }
+  function saveStore(){
+    if(!store) return; setSave('saving'); clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try{ store.updated = Date.now(); localStorage.setItem(storeKey(store.folder), JSON.stringify(store)); localStorage.setItem(PREFIX + 'last', store.folder); setSave('saved'); }
+      catch(e){ setSave('error'); toast('Penyimpanan browser penuh atau diblokir. Simpan cadangan proyek (.json) dari menu ⋯'); }
+    }, 300);
+  }
+  function showResumeHint(){
+    const last = listProjects()[0]; const el = $('resumeHint');
+    if(!last || records.length){ el.hidden = true; return; }
+    const ph = Object.values(last.photos), act = ph.filter(p => !p.ex), done = act.filter(p => p.done).length;
+    el.hidden = false;
+    el.innerHTML = `Sesi terakhir: <b>${safe(last.folder)}</b> · ${done}/${act.length} sampel selesai · ${safe(fmtDate(last.updated, true))}. Pilih folder yang sama untuk melanjutkan.`;
+  }
+
+  // ---------- EXIF ----------
+  function tagNumber(value){
+    if(value == null) return null;
+    if(typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if(Array.isArray(value)){
+      if(value.length === 1) return tagNumber(value[0]);
+      if(value.length === 2 && value.every(v => typeof v === 'number')) return value[1] === 0 ? null : value[0] / value[1];
+      const nums = value.map(tagNumber);
+      if(nums.length >= 3 && nums.slice(0, 3).every(n => n != null)) return nums[0] + nums[1] / 60 + nums[2] / 3600;
+    }
+    if(typeof value === 'object'){
+      if('numerator' in value && 'denominator' in value) return Number(value.denominator) === 0 ? null : Number(value.numerator) / Number(value.denominator);
+      if('value' in value) return tagNumber(value.value);
+      if('description' in value) return tagNumber(value.description);
+    }
+    const text = String(value).trim();
+    const dms = text.match(/(-?\d+(?:\.\d+)?)\D+(\d+(?:\.\d+)?)\D+(\d+(?:\.\d+)?)/);
+    if(dms) return Math.sign(Number(dms[1]) || 1) * (Math.abs(Number(dms[1])) + Number(dms[2]) / 60 + Number(dms[3]) / 3600);
+    const n = Number(text.replace(/[°']/g, '').replace(/"/g, ''));
+    return Number.isFinite(n) ? n : null;
+  }
+  function readGps(tags){
+    const gps = tags?.gps || {};
+    let lat = tagNumber(gps.Latitude ?? gps.latitude), lon = tagNumber(gps.Longitude ?? gps.longitude);
+    if(lat == null || lon == null){
+      const g = tags?.exif || {};
+      lat = tagNumber(g.GPSLatitude?.description ?? g.GPSLatitude?.value); lon = tagNumber(g.GPSLongitude?.description ?? g.GPSLongitude?.value);
+      const refLat = String(g.GPSLatitudeRef?.value?.[0] ?? g.GPSLatitudeRef?.description ?? '').toUpperCase();
+      const refLon = String(g.GPSLongitudeRef?.value?.[0] ?? g.GPSLongitudeRef?.description ?? '').toUpperCase();
+      if(lat != null){ if(refLat.startsWith('S')) lat = -Math.abs(lat); if(refLat.startsWith('N')) lat = Math.abs(lat); }
+      if(lon != null){ if(refLon.startsWith('W')) lon = -Math.abs(lon); if(refLon.startsWith('E')) lon = Math.abs(lon); }
+    }
+    if(lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180 || (lat === 0 && lon === 0)) return {lat:null, lon:null};
+    return {lat, lon};
+  }
+  function readDate(tags){
+    const e = tags?.exif || {};
+    const raw = e.DateTimeOriginal?.description ?? e.DateTimeOriginal?.value ?? e.DateTimeDigitized?.description ?? e.DateTime?.description;
+    if(!raw) return null;
+    const s = String(Array.isArray(raw) ? raw[0] : raw).replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3').replace(/^(.{10}) (.*)$/, '$1T$2');
+    return Number.isNaN(new Date(s).getTime()) ? null : s;
+  }
+  function descriptionOf(tags){
+    for(const group of ['exif','iptc','xmp']){
+      const g = tags?.[group] || {};
+      for(const key of ['ImageDescription','UserComment','XPComment','Caption','Description','Caption/Abstract']){
+        const v = g[key]; const value = v?.description ?? v?.value;
+        if(value != null && String(value).trim() && !/^(ascii|undefined|\s)*$/i.test(String(value))) return Array.isArray(value) ? value.join(' ') : String(value).trim();
+      }
+    }
+    return '';
+  }
+  async function readMeta(file){
+    const rec = {file, name:file.name, size:file.size, path:file.webkitRelativePath || file.name, key:`${file.name}|${file.size}`, gpsLat:null, gpsLon:null, alt:null, dir:null, date:null, dateMs:Infinity, desc:'', orient:1, thumbUrl:null, url:null, err:false, m:null, hit:undefined, hitV:-1};
+    const isTiff = /\.tiff?$/i.test(file.name);
+    let tags = null;
+    try{
+      if(!isTiff && file.size > SLICE){ try{ tags = await ExifReader.load(await file.slice(0, SLICE).arrayBuffer(), {expanded:true}); }catch{ tags = null; } }
+      if(!tags || (!tags.exif && !tags.gps)) tags = await ExifReader.load(await file.arrayBuffer(), {expanded:true});
+    }catch{ rec.err = true; return rec; }
+    const {lat, lon} = readGps(tags); rec.gpsLat = lat; rec.gpsLon = lon;
+    rec.date = readDate(tags); if(rec.date) rec.dateMs = new Date(rec.date).getTime();
+    rec.alt = tagNumber(tags.gps?.Altitude ?? tags.exif?.GPSAltitude?.value);
+    if(rec.alt != null && String(tags.exif?.GPSAltitudeRef?.value) === '1') rec.alt = -Math.abs(rec.alt);
+    rec.dir = tagNumber(tags.exif?.GPSImgDirection?.value);
+    rec.orient = Number(tags.exif?.Orientation?.value) || 1;
+    rec.desc = descriptionOf(tags);
+    const th = tags.Thumbnail;
+    if(th?.image){ try{ rec.thumbUrl = URL.createObjectURL(new Blob([th.image], {type:'image/jpeg'})); }catch{} }
+    return rec;
+  }
+  function photoURL(r){ if(!r.url) r.url = URL.createObjectURL(r.file); return r.url; }
+  function thumbHTML(r){
+    if(r.thumbUrl) return `<img src="${r.thumbUrl}" alt="" class="${[3,6,8].includes(r.orient) ? 'rot-' + r.orient : ''}">`;
+    if(/\.tiff?$/i.test(r.name)) return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m21 15-5-5L5 20"/></svg>`;
+    return `<img src="${photoURL(r)}" alt="" loading="lazy" decoding="async">`;
+  }
+  function revokeAll(){ for(const r of records){ if(r.url) URL.revokeObjectURL(r.url); if(r.thumbUrl) URL.revokeObjectURL(r.thumbUrl); } }
+
+  // ---------- Map ----------
+  const map = L.map('map', {zoomControl:false, maxZoom:20}).setView([-2.4, 117.3], 5);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  const esri = (svc, credit) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`, {maxZoom:20, maxNativeZoom:svc === 'World_Imagery' ? 19 : 18, attribution:`Tiles &copy; Esri — ${credit}`});
+  const basemaps = {
+    'Esri Citra Satelit': esri('World_Imagery', 'Esri, Maxar, Earthstar Geographics, and the GIS User Community'),
+    'Esri Topografi': esri('World_Topo_Map', 'Esri, HERE, Garmin, FAO, NOAA, USGS'),
+    'Esri Jalan': esri('World_Street_Map', 'Esri, HERE, Garmin, USGS, NGA'),
+    'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:20, maxNativeZoom:19, attribution:'&copy; OpenStreetMap contributors'})
+  };
+  basemaps['Esri Citra Satelit'].addTo(map);
+  const layerCtl = L.control.layers(basemaps, null, {position:'bottomright'}).addTo(map);
+  L.control.scale({imperial:false, position:'bottomleft'}).addTo(map);
+  const markerLayer = L.layerGroup().addTo(map);
+  let trackLine = null;
+
+  function markerIcon(r){
+    const cls = ['pm-pin'];
+    if(r.m.ex) cls.push('ex'); else if(r.m.done) cls.push(isBad(r) ? 'bad' : 'done');
+    if(r.m.mlat != null) cls.push('manual');
+    if(activeKey === r.key) cls.push('active');
+    return L.divIcon({className:'pm-icon', html:`<div class="${cls.join(' ')}">${r.m.no}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
+  }
+  function refreshMarker(r){
+    let mk = markers.get(r.key);
+    const show = hasLoc(r) && matchesFilter(r);
+    if(!show){ if(mk){ markerLayer.removeLayer(mk); markers.delete(r.key); } return; }
+    const ll = [latOf(r), lonOf(r)];
+    if(!mk){
+      mk = L.marker(ll, {icon:markerIcon(r), keyboard:false, riseOnHover:true});
+      mk.bindTooltip(() => `${pad(r.m.no)} · ${safe(r.name)}${r.m.aktual ? ' · ' + safe(r.m.aktual) : ''}`, {direction:'top', offset:[0,-12], className:'pm-tip'});
+      mk.on('click', () => select(r, {pan:false}));
+      markers.set(r.key, mk); markerLayer.addLayer(mk);
+    }else{ mk.setLatLng(ll); mk.setIcon(markerIcon(r)); }
+    mk.setZIndexOffset(activeKey === r.key ? 1000 : 0);
+  }
+  function syncMarkers(){ for(const r of records) refreshMarker(r); syncTrack(); }
+  function syncTrack(){
+    if(trackLine){ map.removeLayer(trackLine); trackLine = null; }
+    if(!showTrack) return;
+    const pts = records.filter(r => !r.m.ex && hasLoc(r)).sort((a, b) => a.dateMs - b.dateMs || a.m.no - b.m.no).map(r => [latOf(r), lonOf(r)]);
+    if(pts.length > 1) trackLine = L.polyline(pts, {color:'#ffd166', weight:2.5, opacity:.9, dashArray:'6 6', interactive:false}).addTo(map);
+  }
+  function fitAll(){
+    const pts = [...markers.values()].map(m => m.getLatLng());
+    if(pts.length) map.fitBounds(L.latLngBounds(pts).pad(.15), {maxZoom:18});
+  }
+
+  // ---------- Filter / list ----------
+  function matchesFilter(r, f = filter){
+    switch(f){
+      case 'aktif': return !r.m.ex;
+      case 'belum': return !r.m.ex && !r.m.done;
+      case 'selesai': return !r.m.ex && r.m.done;
+      case 'beda': return !r.m.ex && isBad(r);
+      case 'nogps': return !r.m.ex && !hasLoc(r);
+      case 'keluar': return r.m.ex;
+      default: return true;
+    }
+  }
+  function matchesSearch(r){
+    const q = search.value.trim().toLocaleLowerCase('id-ID'); if(!q) return true;
+    const num = q.match(/^#?(\d+)$/); if(num) return String(r.m.no).startsWith(String(Number(num[1])));
+    return [r.name, r.path, r.m.awal, r.m.aktual, r.m.ket].some(v => v && String(v).toLocaleLowerCase('id-ID').includes(q));
+  }
+  const visibleList = () => records.filter(r => matchesFilter(r) && matchesSearch(r));
+  const search = $('searchInput');
+
+  function rowBadge(r){
+    if(r.m.ex) return '<span class="badge ex">Dikeluarkan</span>';
+    if(r.m.done) return isBad(r) ? '<span class="badge bad">Tidak sesuai</span>' : '<span class="badge done">Selesai</span>';
+    if(!hasLoc(r)) return '<span class="badge nogps">Tanpa GPS</span>';
+    return '<span class="badge pending">Belum</span>';
+  }
+  function rowMeta(r){
+    if(r.m.awal || r.m.aktual) return `${safe(r.m.awal || '—')} → <span class="${isBad(r) ? 'bad' : ''}">${safe(r.m.aktual || '—')}</span>`;
+    return safe(r.date ? fmtDate(r.date, true) : 'Tanggal tidak tersedia');
+  }
+  function buildRow(r){
+    const row = document.createElement('button'); row.type = 'button'; row.dataset.key = r.key;
+    row.addEventListener('click', () => select(r));
+    fillRow(row, r); rowEls.set(r.key, row); return row;
+  }
+  function fillRow(row, r){
+    row.className = 'photo-row' + (activeKey === r.key ? ' active' : '') + (r.m.ex ? ' excluded' : '');
+    row.innerHTML = `<span class="row-no">${pad(r.m.no)}</span><span class="thumb-box">${thumbHTML(r)}</span><span class="row-info"><span class="row-name" style="display:block" title="${safe(r.path)}">${safe(r.name)}</span><span class="row-meta" style="display:block">${rowMeta(r)}</span></span>${rowBadge(r)}`;
+  }
+  function updateRow(r){ const row = rowEls.get(r.key); if(row) fillRow(row, r); }
+  const list = $('photoList');
+  function renderList(){
+    const found = visibleList(); rowEls.clear();
+    if(!found.length){
+      const msg = !records.length ? ['Belum ada foto','Pilih folder untuk mulai memetakan foto lapangan.'] : filter === 'belum' && !search.value ? ['Semua sampel selesai','Cek tab "Tidak sesuai" atau ekspor tabelnya.'] : ['Tidak ada foto di sini','Coba filter atau kata kunci lain.'];
+      list.innerHTML = `<div class="empty-state"><div class="empty-title">${msg[0]}</div><div class="empty-copy">${msg[1]}</div></div>`;
+    }else{
+      list.innerHTML = ''; const frag = document.createDocumentFragment();
+      for(const r of found) frag.append(buildRow(r));
+      list.append(frag);
+    }
+    $('listCount').textContent = `${fmtNum(found.length)} foto`;
+  }
+  function updateStats(){
+    const act = records.filter(r => !r.m.ex), done = act.filter(r => r.m.done).length, ex = records.length - act.length, nogps = act.filter(r => !hasLoc(r)).length, bad = act.filter(isBad).length;
+    $('sActive').textContent = fmtNum(act.length); $('sDone').textContent = fmtNum(done); $('sEx').textContent = fmtNum(ex); $('sNoGps').textContent = fmtNum(nogps);
+    const total = records.length, checked = done + ex;
+    const nDays = new Set(records.filter(r => r.date).map(r => r.date.slice(0, 10))).size;
+    $('heroSub').textContent = total ? `${total} foto${nDays ? ` · ${nDays} hari lapangan` : ''}` : 'Pilih folder foto lapangan untuk mulai';
+    const pct = total ? Math.round(checked / total * 100) : 0;
+    $('heroPct').innerHTML = (total ? pct : '–') + '<small>%</small>';
+    $('heroSide').innerHTML = total ? `<b>${checked}</b> dari <b>${total}</b> foto<br>sudah dicek${bad ? `<br><span style="color:var(--coral)">${bad} tidak sesuai</span>` : ''}` : 'foto sudah dicek';
+    $('hbDone').style.width = total ? done / total * 100 + '%' : '0'; $('hbEx').style.width = total ? ex / total * 100 + '%' : '0';
+    $('lgDone').textContent = done; $('lgEx').textContent = ex; $('lgRest').textContent = total - checked;
+    $('spPct').textContent = pct + '%'; $('spTxt').textContent = `${checked}/${total} dicek`;
+    $('spDone').style.width = total ? done / total * 100 + '%' : '0'; $('spEx').style.width = total ? ex / total * 100 + '%' : '0';
+    if(!total) $('stickyProg').classList.remove('show');
+    const loaded = total > 0;
+    $('hprog').hidden = !loaded; $('statRow').hidden = !loaded; $('heroStart').hidden = loaded; $('pickFilesWrap').hidden = loaded || isTouchPhone(); $('heroMore').hidden = !loaded;
+    if(!loaded) $('addPop').hidden = true;
+    $('cAktif').textContent = act.length || ''; $('cBelum').textContent = (act.length - done) || ''; $('cSelesai').textContent = done || ''; $('cBeda').textContent = bad || ''; $('cNoGps').textContent = nogps || ''; $('cKeluar').textContent = ex || '';
+    const any = records.length > 0;
+    $('fitBtn').disabled = !markers.size; $('trackBtn').disabled = !any; $('exportBtn').disabled = !act.length; $('accBtn').disabled = !any; $('sortBtn').disabled = !any;
+    $('mapEmpty').hidden = any;
+    const gps = act.length - nogps;
+    $('mapSubtitle').textContent = any ? `${gps} titik · ${done} selesai · ${act.length - done} belum${ex ? ` · ${ex} dikeluarkan` : ''}` : 'Titik foto berdasarkan koordinat GPS';
+  }
+  function refreshAll(){ renderList(); syncMarkers(); updateStats(); renderClassList(); }
+  function refreshOne(r){ updateRow(r); refreshMarker(r); updateStats(); }
+
+  // ---------- Import ----------
+  async function processFiles(fileList, viaFolder, append){
+    const all = Array.from(fileList || []);
+    if(!all.length) return;
+    const appending = !!(append && store && records.length);
+    let files = all.filter(f => /\.(jpe?g|tiff?)$/i.test(f.name));
+    const heic = all.filter(f => /\.(heic|heif)$/i.test(f.name)).length;
+    const folder = viaFolder ? (all[0].webkitRelativePath?.split('/')[0] || 'Folder foto') : 'Pilihan file';
+    if(!files.length){ toast(heic ? `Tidak ada JPG/TIFF. ${heic} file HEIC perlu diubah ke JPG dulu.` : 'Tidak ditemukan JPG, JPEG, atau TIFF.'); return; }
+    let already = 0;
+    if(appending){
+      const before = files.length;
+      files = files.filter(f => !byKey.has(`${f.name}|${f.size}`));
+      already = before - files.length;
+      if(!files.length){ toast(`Semua ${already} foto yang dipilih sudah ada di proyek`); return; }
+    }
+    try{ if(typeof ExifReader === 'undefined') { setProgress('Memuat pembaca EXIF…'); await loadScript(CDN.exif); } }
+    catch(e){ setProgress(null); toast(e.message); return; }
+    const myToken = ++runToken;
+    if(!appending){ closeDetail(true); revokeAll(); records = []; byKey.clear(); markers.clear(); markerLayer.clearLayers(); rowEls.clear(); list.innerHTML = ''; }
+    let done = 0; setProgress(appending ? 'Menambahkan foto…' : 'Membaca metadata…', 0, files.length);
+    const queue = files.slice(); const out = [];
+    const worker = async () => { while(queue.length){ const f = queue.shift(); out.push(await readMeta(f)); done++; if(done % 5 === 0 || done === files.length){ if(myToken !== runToken) return; setProgress(appending ? 'Menambahkan foto…' : 'Membaca metadata…', done, files.length); } } };
+    await Promise.all(Array.from({length:6}, worker));
+    if(myToken !== runToken) return;
+
+    // de-duplicate identical files (same name + size), e.g. copies in two subfolders
+    const seen = new Map(); let dup = 0;
+    for(const r of out){ if(seen.has(r.key) || byKey.has(r.key)){ dup++; if(r.thumbUrl) URL.revokeObjectURL(r.thumbUrl); continue; } seen.set(r.key, r); }
+    const incoming = [...seen.values()];
+    let picked = {other:false};
+    if(!appending){ picked = pickStore(folder, incoming.map(r => r.key)); store = picked.store; }
+    if(!store.photos) store.photos = {};
+    const maxNo = Math.max(0, ...Object.values(store.photos).map(p => p.no || 0));
+    store.nextNo = Math.max(store.nextNo || 1, maxNo + 1);
+    const chrono = incoming.slice().sort((a, b) => a.dateMs - b.dateMs || a.path.localeCompare(b.path, undefined, {numeric:true, sensitivity:'base'}));
+    let restored = 0, fresh = 0; const freshNos = [];
+    for(const r of chrono){
+      const m = store.photos[r.key];
+      if(m && m.no){ r.m = m; restored++; }
+      else{ r.m = store.photos[r.key] = {no:store.nextNo++, ex:false, done:false, awal:'', aktual:'', ket:''}; fresh++; freshNos.push(r.m.no); }
+    }
+    records = records.concat(incoming).sort((a, b) => a.m.no - b.m.no);
+    for(const r of incoming) byKey.set(r.key, r);
+    saveStore(); setProgress(null);
+    if(!appending){ $('folderName').textContent = store.folder + (picked.other ? ` (dari ${folder})` : ''); $('folderName').title = store.folder; }
+    $('resumeHint').hidden = true;
+    if(!appending && filter !== 'aktif') setFilter('aktif', true);
+    refreshAll(); map.invalidateSize();
+    if(!appending && markers.size) fitAll();
+    if(appending && incoming.some(hasLoc)){ const ll = incoming.filter(hasLoc).map(r => [latOf(r), lonOf(r)]); map.fitBounds(L.latLngBounds([...[...markers.values()].map(m => m.getLatLng()), ...ll]).pad(.15), {maxZoom:18}); }
+    if(!appending && isMobile() && markers.size) $('sidebar').classList.add('collapsed');
+    const errs = incoming.filter(r => r.err).length, nogps = incoming.filter(r => r.gpsLat == null).length;
+    const range = freshNos.length ? (freshNos.length === 1 ? pad(freshNos[0]) : `${pad(Math.min(...freshNos))}–${pad(Math.max(...freshNos))}`) : '';
+    const parts = [];
+    if(appending){ parts.push(`${incoming.length} foto ditambahkan${range ? ` (${range})` : ''}`); if(restored) parts.push(`${restored} di antaranya memakai nomor lamanya`); if(already) parts.push(`${already} sudah ada, dilewati`); }
+    else{ parts.push(restored ? `${restored} foto dipulihkan dari sesi sebelumnya` : `${incoming.length} foto diberi nomor ${range}`); if(restored && fresh) parts.push(`${fresh} foto baru diberi nomor lanjutan (${range})`); }
+    if(nogps) parts.push(`${nogps} tanpa GPS`);
+    if(dup) parts.push(`${dup} duplikat dilewati`);
+    if(heic) parts.push(`${heic} HEIC dilewati`);
+    if(errs) parts.push(`${errs} gagal dibaca`);
+    toast(parts.join(' · '));
+    if(layer) recomputeHits();
+  }
+
+  function removeFromProject(r){
+    if(!confirm(`Hapus ${pad(r.m.no)} (${r.name}) dari proyek?\n\nFoto hilang dari daftar dan tidak ikut ekspor. File aslinya di perangkat tidak terhapus. Nomor ${pad(r.m.no)} tidak akan dipakai ulang.\n\nKalau foto ini cuma bukan UBST, cukup pakai "Keluarkan".`)) return;
+    const vis = visibleList(); const i = vis.indexOf(r); const next = vis[i + 1] || vis[i - 1];
+    closeDetail(true);
+    delete store.photos[r.key]; byKey.delete(r.key); records = records.filter(x => x !== r);
+    const mk = markers.get(r.key); if(mk){ markerLayer.removeLayer(mk); markers.delete(r.key); }
+    if(r.url) URL.revokeObjectURL(r.url); if(r.thumbUrl) URL.revokeObjectURL(r.thumbUrl);
+    saveStore(); refreshAll();
+    if(next) select(next, {pan:false}); else setTimeout(() => map.invalidateSize({pan:false}), 230);
+    toast(`${pad(r.m.no)} dihapus dari proyek. Bisa ditambahkan lagi lewat "Tambah foto".`);
+  }
+
+  // ---------- Selection & detail ----------
+  const ws = $('workspace');
+  function select(r, opts = {}){
+    if(!r) return;
+    const prev = activeKey ? byKey.get(activeKey) : null;
+    activeKey = r.key;
+    if(prev && prev !== r){ updateRow(prev); refreshMarker(prev); }
+    updateRow(r); refreshMarker(r);
+    const row = rowEls.get(r.key); if(row) row.scrollIntoView({block:'nearest'});
+    const wasOpen = ws.classList.contains('has-detail');
+    ws.classList.add('has-detail'); renderDetail();
+    if(!wasOpen) setTimeout(() => map.invalidateSize({pan:false}), 230);
+    if(opts.pan !== false && hasLoc(r)){
+      const ll = L.latLng(latOf(r), lonOf(r));
+      const z = Math.max(map.getZoom(), 17);
+      setTimeout(() => {
+        if(isMobile()){ const sh = $('detail').offsetHeight || innerHeight * .7; const pt = map.project(ll, z).add([0, sh / 2 - 20]); map.flyTo(map.unproject(pt, z), z, {duration:.5}); return; }
+        if(map.getBounds().pad(-.25).contains(ll) && map.getZoom() >= 17) return; map.flyTo(ll, z, {duration:.5}); }, wasOpen ? 0 : 240);
+    }
+    if(window.matchMedia('(max-width:640px)').matches) $('sidebar').classList.add('collapsed');
+  }
+  function closeDetail(silent){
+    const prev = activeKey ? byKey.get(activeKey) : null; activeKey = null;
+    if(prev){ updateRow(prev); refreshMarker(prev); }
+    ws.classList.remove('has-detail'); $('detail').classList.remove('full'); if(!silent) setTimeout(() => map.invalidateSize({pan:false}), 230);
+    cancelPick();
+  }
+  function step(dir){
+    const vis = visibleList(); if(!vis.length) return;
+    let i = vis.findIndex(r => r.key === activeKey);
+    if(i < 0){
+      const cur = byKey.get(activeKey);
+      if(cur){ const n = cur.m.no; const nx = dir > 0 ? vis.find(r => r.m.no > n) : [...vis].reverse().find(r => r.m.no < n); return select(nx || vis[dir > 0 ? 0 : vis.length - 1]); }
+      i = dir > 0 ? 0 : vis.length - 1;
+    }else i = (i + dir + vis.length) % vis.length;
+    select(vis[i]);
+  }
+  function nextPending(){
+    const cur = byKey.get(activeKey);
+    const order = records.filter(r => !r.m.ex && matchesSearch(r));
+    const i = order.indexOf(cur);
+    const after = [...order.slice(i + 1), ...order.slice(0, Math.max(0, i))].find(r => !r.m.done);
+    if(after) select(after); else { toast('Semua sampel aktif sudah ditandai selesai 🎉'); renderDetail(); }
+  }
+  function kvRow(k, v){ return `<div class="kv-row"><span>${k}</span><span>${v}</span></div>`; }
+  function renderDetail(){
+    const r = byKey.get(activeKey); if(!r) return;
+    const m = r.m; const act = records.filter(x => !x.m.ex); const sampleIdx = m.ex ? null : act.indexOf(r) + 1;
+    $('dNo').textContent = String(m.no).padStart(3, '0');
+    $('dSub').textContent = `${m.ex ? 'Dikeluarkan dari sampel' : `Sampel ke-${sampleIdx} dari ${act.length}`} · ${fmtDate(r.date)}`;
+    const img = $('dImg');
+    const url = photoURL(r); if(img.dataset.key !== r.key){ img.src = r.thumbUrl || url; img.dataset.key = r.key; if(r.thumbUrl){ const full = new Image(); full.onload = () => { if(img.dataset.key === r.key) img.src = url; }; full.src = url; } }
+    img.alt = r.name;
+    $('dFile').textContent = r.path;
+    const dd = $('dDone'), de = $('dEx');
+    dd.className = 'icon-btn tgl' + (m.done ? ' on' : ''); dd.title = m.done ? 'Sudah selesai · klik untuk batal (D)' : 'Tandai selesai (D)';
+    de.className = 'icon-btn tgl' + (m.ex ? ' on-ex' : ''); de.title = m.ex ? 'Dikeluarkan · klik untuk kembalikan (X)' : 'Keluarkan dari sampel PL (X)';
+    $('dCoordShort').textContent = hasLoc(r) ? `${latOf(r).toFixed(5)}, ${lonOf(r).toFixed(5)}` : 'tanpa GPS';
+    $('locSum').textContent = hasLoc(r) ? `UTM ${toUTM(latOf(r), lonOf(r)).zone}${m.mlat != null ? ' · lokasi manual' : ''}${r.alt != null ? ` · ${Math.round(r.alt)} m` : ''}` : 'Belum ada lokasi · taruh manual di peta';
+    if(!hasLoc(r)) $('secLoc').open = true;
+    $('ketSum').textContent = m.ket ? m.ket : 'Opsional';
+    // coordinates
+    let kv = '';
+    if(hasLoc(r)){
+      const la = latOf(r), lo = lonOf(r), u = toUTM(la, lo);
+      kv += kvRow('Lintang', la.toFixed(6)) + kvRow('Bujur', lo.toFixed(6)) + kvRow(`UTM ${u.zone}`, `${u.x.toFixed(1)} mT · ${u.y.toFixed(1)} mU`);
+      if(r.alt != null) kv += kvRow('Elevasi GPS', `${r.alt.toFixed(1)} m`);
+      if(r.dir != null) kv += kvRow('Arah kamera', `${Math.round(r.dir)}°`);
+      if(m.mlat != null) kv += kvRow('Sumber', 'Ditaruh manual');
+      kv += `<div class="kv-actions"><button class="mini-btn" data-act="copy">Salin lat, lon</button><button class="mini-btn" data-act="copyutm">Salin UTM</button><a class="mini-btn" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${la.toFixed(6)},${lo.toFixed(6)}">Google Maps ↗</a><button class="mini-btn" data-act="pick">${m.mlat != null ? 'Pindah lagi' : 'Koreksi lokasi'}</button>${m.mlat != null && r.gpsLat != null ? '<button class="mini-btn" data-act="resetloc">Pakai GPS asli</button>' : ''}<button class="mini-btn" data-act="remove" style="color:var(--coral)">Hapus dari proyek</button></div>`;
+    }else{
+      kv += `<div class="kv-row"><span>Koordinat</span><span style="color:var(--amber)">GPS tidak tersedia</span></div><div class="kv-actions"><button class="mini-btn on" data-act="pick">Taruh lokasi di peta</button><button class="mini-btn" data-act="remove" style="color:var(--coral)">Hapus dari proyek</button></div>`;
+    }
+    $('dKv').innerHTML = kv;
+    // form
+    const fa = $('fAwal'), fk = $('fAktual'), ft = $('fKet');
+    if(document.activeElement !== fa) fa.value = m.awal || '';
+    if(document.activeElement !== fk) fk.value = m.aktual || '';
+    if(document.activeElement !== ft) ft.value = m.ket || '';
+    renderMatch(); renderQuick(); renderLayerHit(r);
+    $('dDesc').textContent = r.desc ? `Deskripsi EXIF: ${r.desc}` : '';
+  }
+  function renderMatch(){
+    const r = byKey.get(activeKey); if(!r) return; const el = $('dMatch');
+    if(!r.m.awal || !r.m.aktual){ el.className = 'match wait'; el.textContent = 'Isi interpretasi awal dan aktual untuk melihat kesesuaian'; return; }
+    const ok = !isBad(r); el.className = 'match ' + (ok ? 'ok' : 'no'); el.textContent = ok ? '✓ Sesuai: interpretasi awal benar' : '✕ Tidak sesuai: interpretasi awal perlu dikoreksi';
+  }
+  function classOptions(){
+    const base = store?.classes?.length ? store.classes : DEFAULT_CLASSES;
+    const set = new Map(base.map(c => [norm(c), c]));
+    if(layer) for(const l of layer.legend) if(l.label && !set.has(norm(l.label))) set.set(norm(l.label), l.label);
+    for(const r of records){ for(const v of [r.m.awal, r.m.aktual]) if(v && !set.has(norm(v))) set.set(norm(v), v); }
+    return [...set.values()];
+  }
+  function renderClassList(){ $('classList').innerHTML = classOptions().map(c => `<option value="${safe(c)}">`).join(''); }
+  function renderQuick(){
+    const r = byKey.get(activeKey); if(!r) return;
+    const count = new Map();
+    for(const x of records){ if(x.m.ex) continue; for(const v of [x.m.aktual, x.m.awal]) if(v){ const k = norm(v); const c = count.get(k) || {label:v, n:0}; c.n++; count.set(k, c); } }
+    let opts = [...count.values()].sort((a, b) => b.n - a.n).map(c => c.label);
+    if(r.m.awal && !opts.some(o => norm(o) === norm(r.m.awal))) opts.unshift(r.m.awal);
+    if(opts.length < 8) for(const c of classOptions()) if(!opts.some(o => norm(o) === norm(c))) opts.push(c);
+    $('quick').innerHTML = opts.slice(0, 9).map(o => `<button type="button" data-v="${safe(o)}">${safe(o)}</button>`).join('') +  (r.m.awal ? `<button type="button" class="same" data-same="1" title="Aktual sama dengan interpretasi awal">= sama dengan awal</button>` : '');
+  }
+  function setField(field, value){
+    const r = byKey.get(activeKey); if(!r) return;
+    r.m[field] = value; saveStore(); updateRow(r); refreshMarker(r); renderMatch(); updateStats();
+  }
+  function setDone(r, v){ r.m.done = v; saveStore(); afterStatusChange(r); }
+  function setExcluded(r, v, silent){
+    r.m.ex = v; saveStore();
+    afterStatusChange(r);
+    if(!silent) toast(v ? `${pad(r.m.no)} dikeluarkan dari sampel PL` : `${pad(r.m.no)} dikembalikan ke sampel`, {label:'Batal', fn:() => { r.m.ex = !v; saveStore(); afterStatusChange(r); }});
+  }
+  function afterStatusChange(r){
+    // keep the row visible until the user moves on, so nothing jumps under the cursor
+    if(!matchesFilter(r) && activeKey !== r.key){ rowEls.get(r.key)?.remove(); rowEls.delete(r.key); } else updateRow(r);
+    refreshMarker(r); syncTrack(); updateStats(); if(activeKey === r.key) renderDetail();
+  }
+
+  // ---------- Manual location ----------
+  function startPick(r){
+    locPick = r; $('map').classList.add('picking'); $('pickBanner').hidden = false; $('pickText').textContent = `Klik peta untuk menaruh lokasi ${pad(r.m.no)}`;
+  }
+  function cancelPick(){ locPick = null; $('map').classList.remove('picking'); $('pickBanner').hidden = true; }
+  map.on('click', e => {
+    if(!locPick) return; const r = locPick; cancelPick();
+    r.m.mlat = +e.latlng.lat.toFixed(7); r.m.mlon = +e.latlng.lng.toFixed(7); r.hitV = -1; saveStore();
+    refreshOne(r); syncTrack(); if(activeKey === r.key) renderDetail(); toast(`Lokasi ${pad(r.m.no)} disimpan (manual)`);
+  });
+
+  // ---------- Interpretation layer ----------
+  function colorFor(i){ return PALETTE[i % PALETTE.length]; }
+  function hexToRgb(h){ const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function parseRAT(xmlText){
+    try{
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const rat = doc.getElementsByTagName('GDALRasterAttributeTable')[0]; if(!rat) return null;
+      const kids = [...rat.children];
+      const fields = kids.filter(n => n.tagName === 'FieldDefn').map(fd => ({name:fd.getElementsByTagName('Name')[0]?.textContent || '', type:+(fd.getElementsByTagName('Type')[0]?.textContent || 0), usage:+(fd.getElementsByTagName('Usage')[0]?.textContent || 0)}));
+      const rows = kids.filter(n => n.tagName === 'Row').map(row => [...row.children].filter(n => n.tagName === 'F').map(f => f.textContent));
+      let vi = fields.findIndex(f => /^value$/i.test(f.name)); if(vi < 0) vi = fields.findIndex(f => f.usage === 5); if(vi < 0) vi = fields.findIndex(f => f.type === 0 && f.usage === 0);
+      let ni = fields.findIndex(f => f.type === 2 && /class|kelas|name|nama|^pl|guna|land|label|ket/i.test(f.name)); if(ni < 0) ni = fields.findIndex(f => f.type === 2 || f.usage === 2);
+      if(vi < 0) return null;
+      const ci = ['red','green','blue'].map((c, k) => fields.findIndex(f => f.usage === 6 + k || new RegExp('^' + c + '$', 'i').test(f.name)));
+      const out = new Map();
+      const scale = ci.every(i => i >= 0) && rows.every(r => ci.every(i => +r[i] <= 1)) ? 255 : 1;
+      for(const r of rows){
+        const v = Number(r[vi]); if(!Number.isFinite(v)) continue;
+        const e = {label: ni >= 0 ? (r[ni] || '').trim() : ''};
+        if(ci.every(i => i >= 0)) e.rgb = ci.map(i => Math.round(+r[i] * scale));
+        out.set(v, e);
+      }
+      return out;
+    }catch{ return null; }
+  }
+  async function projFor(geoKeys, image, asked){
+    const code = geoKeys.ProjectedCSTypeGeoKey || geoKeys.GeographicTypeGeoKey;
+    const cite = [geoKeys.GTCitationGeoKey, geoKeys.PCSCitationGeoKey, geoKeys.GeogCitationGeoKey].filter(Boolean).join(' ');
+    const geographic = !geoKeys.ProjectedCSTypeGeoKey && (geoKeys.GTModelTypeGeoKey === 2 || [4326, 4269, 4755, 4258].includes(code));
+    if(geographic) return {geographic:true, label:`EPSG:${code || 4326}`};
+    let def = null, label = code && code !== 32767 ? `EPSG:${code}` : '';
+    const utm = (z, s) => `+proj=utm +zone=${z}${s ? ' +south' : ''} +datum=WGS84 +units=m +no_defs`;
+    if(code >= 32601 && code <= 32660) def = utm(code - 32600, false);
+    else if(code >= 32701 && code <= 32760) def = utm(code - 32700, true);
+    else if([3857, 900913, 102100, 102113].includes(code)) def = '+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +no_defs';
+    if(!def){ const m = cite.match(/UTM[_ ]?zone[_ ]?(\d{1,2})\s?([NS])/i); if(m){ def = utm(+m[1], m[2].toUpperCase() === 'S'); label = `UTM ${m[1]}${m[2].toUpperCase()} (dari citation)`; } }
+    if(!def && code && code !== 32767){
+      try{ const res = await fetch(`https://epsg.io/${code}.proj4`); if(res.ok){ const t = (await res.text()).trim(); if(t.startsWith('+')) def = t; } }catch{}
+    }
+    if(!def){
+      if(asked) throw new Error(`Definisi EPSG:${code} tidak ditemukan (perlu internet ke epsg.io).`);
+      const ans = prompt(`Sistem koordinat raster tidak dikenali${cite ? ` (${cite})` : ''}.\nMasukkan kode EPSG, mis. 32749 untuk WGS 84 / UTM 49S:`);
+      const c = parseInt(ans, 10); if(!c) throw new Error('Sistem koordinat raster tidak diketahui.');
+      return projFor(c === 4326 ? {GeographicTypeGeoKey:4326, GTModelTypeGeoKey:2} : {ProjectedCSTypeGeoKey:c}, image, true);
+    }
+    await loadScript(CDN.proj4);
+    const tr = proj4('EPSG:4326', def);
+    return {geographic:false, label, fwd:(lon, lat) => tr.forward([lon, lat]), inv:(x, y) => tr.inverse([x, y])};
+  }
+  const legendStoreKey = f => PREFIX + 'legend:' + f.name + '|' + f.size;
+
+  async function loadRasterLayer(file, auxFile){
+    setProgress('Membuka GeoTIFF…');
+    await loadScript(CDN.geotiff);
+    const tiff = await GeoTIFF.fromBlob(file);
+    const image = await tiff.getImage();
+    const W = image.getWidth(), H = image.getHeight(), bands = image.getSamplesPerPixel();
+    let origin, res;
+    try{ origin = image.getOrigin(); res = image.getResolution(); }catch{ throw new Error('TIF ini tidak memiliki georeferensi. Ekspor ulang sebagai GeoTIFF dari ArcGIS/QGIS.'); }
+    const [ox, oy] = origin, [rx, ry] = res;
+    const crs = await projFor(image.getGeoKeys() || {}, image);
+    const toRaster = crs.geographic ? (lon, lat) => [lon, lat] : crs.fwd;
+    const fromRaster = crs.geographic ? (x, y) => [x, y] : crs.inv;
+    const nodataRaw = image.getGDALNoData(); const nodata = nodataRaw == null ? null : Number(nodataRaw);
+    const fd = image.fileDirectory; const sf = Array.isArray(fd.SampleFormat) ? fd.SampleFormat[0] : fd.SampleFormat;
+    const isFloat = sf === 3;
+    // display read (downsampled)
+    setProgress('Membaca piksel raster…');
+    const scale = Math.min(1, 2000 / Math.max(W, H));
+    const dW = Math.max(1, Math.round(W * scale)), dH = Math.max(1, Math.round(H * scale));
+    const nb = bands >= 3 ? 3 : 1;
+    const ras = await image.readRasters({samples:[...Array(nb).keys()], width:dW, height:dH, resampleMethod:'nearest', interleave:false});
+    const band0 = ras[0];
+    // categorical?
+    let uniq = new Map();
+    if(nb === 1){
+      for(let i = 0; i < band0.length; i++){ const v = band0[i]; if(v === nodata || Number.isNaN(v)) continue; uniq.set(v, (uniq.get(v) || 0) + 1); if(uniq.size > 256) break; }
+    }
+    const categorical = nb === 1 && uniq.size <= 256 && [...uniq.keys()].every(Number.isInteger);
+    const rat = auxFile ? parseRAT(await auxFile.text()) : null;
+    let saved = {}; try{ saved = JSON.parse(localStorage.getItem(legendStoreKey(file))) || {}; }catch{}
+    let legend = [];
+    const cmap = fd.ColorMap;
+    if(categorical){
+      const vals = [...uniq.keys()].sort((a, b) => a - b); const total = [...uniq.values()].reduce((a, b) => a + b, 0);
+      legend = vals.map((v, i) => {
+        let rgb = null;
+        if(cmap){ const n = cmap.length / 3; if(v >= 0 && v < n) rgb = [cmap[v] >> 8, cmap[v + n] >> 8, cmap[v + 2 * n] >> 8]; }
+        const ri = rat?.get(v); if(!rgb && ri?.rgb) rgb = ri.rgb;
+        if(!rgb) rgb = hexToRgb(colorFor(i));
+        return {value:v, label: saved[v] ?? (ri?.label || `Kelas ${v}`), rgb, color:`rgb(${rgb.join(',')})`, pct: uniq.get(v) / total * 100};
+      });
+    }
+    const lut = new Map(legend.map(l => [l.value, l.rgb]));
+    // stretch for continuous / RGB
+    const stretch = [];
+    if(!categorical){
+      for(let b = 0; b < nb; b++){
+        const arr = ras[b]; const sample = [];
+        const stepS = Math.max(1, Math.floor(arr.length / 50000));
+        for(let i = 0; i < arr.length; i += stepS){ const v = arr[i]; if(v !== nodata && !Number.isNaN(v)) sample.push(v); }
+        sample.sort((a, b) => a - b);
+        const lo = sample[Math.floor(sample.length * .02)] ?? 0, hi = sample[Math.floor(sample.length * .98)] ?? 1;
+        stretch.push((fd.BitsPerSample?.[0] === 8 && nb === 3) ? [0, 255] : [lo, hi === lo ? lo + 1 : hi]);
+      }
+    }
+    // extent in lon/lat
+    const corners = [];
+    for(let k = 0; k <= 20; k++){ const t = k / 20; for(const [px, py] of [[t * W, 0], [t * W, H], [0, t * H], [W, t * H]]) corners.push(fromRaster(ox + px * rx, oy + py * ry)); }
+    const lons = corners.map(c => c[0]), lats = corners.map(c => c[1]);
+    const west = Math.min(...lons), east = Math.max(...lons), south = Math.min(...lats), north = Math.max(...lats);
+    if(!(Math.abs(west) <= 180 && Math.abs(north) <= 90)) throw new Error('Gagal menghitung batas raster; cek sistem koordinatnya.');
+    // render reprojected to Web Mercator
+    setProgress('Menggambar raster…');
+    const R = 6378137, mx = lon => lon * Math.PI / 180 * R, my = lat => R * Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+    const x0 = mx(west), x1 = mx(east), y0 = my(south), y1 = my(north);
+    const outMax = 1800; const aspect = (x1 - x0) / (y1 - y0);
+    const oW = aspect >= 1 ? outMax : Math.max(1, Math.round(outMax * aspect)), oH = aspect >= 1 ? Math.max(1, Math.round(outMax / aspect)) : outMax;
+    const canvas = document.createElement('canvas'); canvas.width = oW; canvas.height = oH;
+    const ctx = canvas.getContext('2d'); const out = ctx.createImageData(oW, oH); const px = out.data;
+    const G = 8, gw = Math.ceil(oW / G) + 1, gh = Math.ceil(oH / G) + 1;
+    const gridC = new Float64Array(gw * gh), gridR = new Float64Array(gw * gh);
+    for(let gj = 0; gj < gh; gj++) for(let gi = 0; gi < gw; gi++){
+      const X = x0 + Math.min(gi * G, oW) / oW * (x1 - x0), Y = y1 - Math.min(gj * G, oH) / oH * (y1 - y0);
+      const lon = X / R * 180 / Math.PI, lat = (2 * Math.atan(Math.exp(Y / R)) - Math.PI / 2) * 180 / Math.PI;
+      const [xx, yy] = toRaster(lon, lat);
+      gridC[gj * gw + gi] = (xx - ox) / rx * (dW / W); gridR[gj * gw + gi] = (yy - oy) / ry * (dH / H);
+    }
+    for(let j = 0; j < oH; j++){
+      const gj = Math.floor(j / G), fj = (j % G) / G;
+      for(let i = 0; i < oW; i++){
+        const gi = Math.floor(i / G), fi = (i % G) / G, a = gj * gw + gi, b = a + 1, c = a + gw, d = c + 1;
+        const cc = Math.floor((gridC[a] * (1 - fi) + gridC[b] * fi) * (1 - fj) + (gridC[c] * (1 - fi) + gridC[d] * fi) * fj);
+        const rr = Math.floor((gridR[a] * (1 - fi) + gridR[b] * fi) * (1 - fj) + (gridR[c] * (1 - fi) + gridR[d] * fi) * fj);
+        if(cc < 0 || rr < 0 || cc >= dW || rr >= dH) continue;
+        const idx = rr * dW + cc, v = band0[idx];
+        if(v === nodata || Number.isNaN(v)) continue;
+        const o = (j * oW + i) * 4;
+        if(categorical){ const rgb = lut.get(v); if(!rgb) continue; px[o] = rgb[0]; px[o + 1] = rgb[1]; px[o + 2] = rgb[2]; px[o + 3] = 255; }
+        else if(nb === 3){ for(let k = 0; k < 3; k++){ const [lo, hi] = stretch[k]; px[o + k] = Math.max(0, Math.min(255, (ras[k][idx] - lo) / (hi - lo) * 255)); } px[o + 3] = 255; }
+        else{ const [lo, hi] = stretch[0]; const g = Math.max(0, Math.min(255, (v - lo) / (hi - lo) * 255)); px[o] = px[o + 1] = px[o + 2] = g; px[o + 3] = 255; }
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+    const blobUrl = URL.createObjectURL(await new Promise(r => canvas.toBlob(r, 'image/png')));
+    const bounds = L.latLngBounds([south, west], [north, east]);
+    const overlay = L.imageOverlay(blobUrl, bounds, {opacity:+$('opacity').value, className:'pm-raster', interactive:false});
+    const sampler = async (lat, lon) => {
+      const [x, y] = toRaster(lon, lat); const c = Math.floor((x - ox) / rx), r = Math.floor((y - oy) / ry);
+      if(c < 0 || r < 0 || c >= W || r >= H) return null;
+      const d = await image.readRasters({window:[c, r, c + 1, r + 1], samples:[0], interleave:false});
+      const v = d[0][0]; if(v === nodata || Number.isNaN(v)) return null;
+      if(nb === 3) return {value:v, label:null};
+      const l = legend.find(e => e.value === v);
+      return {value:v, label: categorical ? (l?.label || `Kelas ${v}`) : (isFloat ? +v.toFixed(4) : v)};
+    };
+    return {kind:'raster', name:file.name, file, overlay, bounds, sample:sampler, legend, categorical, nb, blobUrl,
+      info:`${fmtNum(W)} × ${fmtNum(H)} px · ${nb === 3 ? 'RGB (tampilan saja)' : categorical ? `${legend.length} kelas` : 'nilai kontinu'} · ${crs.label}${rat ? ' · nama kelas dari aux.xml' : ''}`};
+  }
+
+  function bboxOf(coords){ let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; const walk = x => { if(typeof x[0] === 'number'){ if(x[0] < a) a = x[0]; if(x[0] > c) c = x[0]; if(x[1] < b) b = x[1]; if(x[1] > d) d = x[1]; } else x.forEach(walk); }; walk(coords); return [a, b, c, d]; }
+  function inRing(pt, ring){ let inside = false; const [x, y] = pt; for(let i = 0, j = ring.length - 1; i < ring.length; j = i++){ const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1]; if((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; } return inside; }
+  const inPoly = (pt, poly) => inRing(pt, poly[0]) && !poly.slice(1).some(h => inRing(pt, h));
+  async function loadVectorLayer(file){
+    setProgress('Membaca vektor…');
+    let gj;
+    if(/\.zip$/i.test(file.name)){ await loadScript(CDN.shp); gj = await shp(await file.arrayBuffer()); if(Array.isArray(gj)) gj = {type:'FeatureCollection', features: gj.flatMap(g => g.features)}; }
+    else gj = JSON.parse(await file.text());
+    if(gj.type === 'Feature') gj = {type:'FeatureCollection', features:[gj]};
+    const feats = (gj.features || []).filter(f => f.geometry && /Polygon/.test(f.geometry.type));
+    if(!feats.length) throw new Error('Tidak ada poligon di file ini. Layer interpretasi PL harus berupa poligon.');
+    const bb = bboxOf(feats.map(f => f.geometry.coordinates));
+    if(Math.abs(bb[0]) > 180 || Math.abs(bb[3]) > 90) throw new Error('Koordinat vektor bukan derajat (WGS 84). Untuk GeoJSON, ekspor ulang dengan CRS EPSG:4326. Shapefile .zip sebaiknya menyertakan .prj.');
+    for(const f of feats) f._bb = bboxOf(f.geometry.coordinates);
+    const keys = [...new Set(feats.slice(0, 50).flatMap(f => Object.keys(f.properties || {})))];
+    const guess = keys.find(k => /^(pl|penggunaan|landuse|land_use|kelas|class|tutupan|lu|remark|keterangan)/i.test(k)) || keys.find(k => feats.some(f => typeof f.properties?.[k] === 'string')) || keys[0];
+    const lyr = {kind:'vector', name:file.name, file, feats, keys, field:guess, legend:[], categorical:true};
+    let saved = null; try{ saved = localStorage.getItem(legendStoreKey(file)); }catch{}
+    if(saved && keys.includes(saved)) lyr.field = saved;
+    buildVectorStyle(lyr);
+    lyr.sample = async (lat, lon) => {
+      const pt = [lon, lat];
+      for(const f of lyr.feats){
+        const b = f._bb; if(lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue;
+        const g = f.geometry; const hit = g.type === 'Polygon' ? inPoly(pt, g.coordinates) : g.coordinates.some(p => inPoly(pt, p));
+        if(hit){ const v = f.properties?.[lyr.field]; return {value:v, label: v == null ? null : String(v)}; }
+      }
+      return null;
+    };
+    lyr.info = `${fmtNum(feats.length)} poligon · kolom kelas:`;
+    return lyr;
+  }
+  function buildVectorStyle(lyr){
+    const vals = [...new Set(lyr.feats.map(f => f.properties?.[lyr.field]).filter(v => v != null && v !== ''))].sort((a, b) => String(a).localeCompare(String(b), 'id'));
+    const col = new Map(vals.map((v, i) => [String(v), colorFor(i)]));
+    const counts = new Map(); for(const f of lyr.feats){ const k = String(f.properties?.[lyr.field] ?? ''); counts.set(k, (counts.get(k) || 0) + 1); }
+    lyr.legend = vals.slice(0, 200).map(v => ({value:v, label:String(v), color:col.get(String(v)), pct: counts.get(String(v)) / lyr.feats.length * 100, n: counts.get(String(v))}));
+    if(lyr.overlay) map.removeLayer(lyr.overlay);
+    const op = +$('opacity').value;
+    lyr.overlay = L.geoJSON({type:'FeatureCollection', features:lyr.feats}, {interactive:false, style: f => ({color:'#fff', weight:.8, opacity:Math.min(1, op + .3), fillColor: col.get(String(f.properties?.[lyr.field])) || '#888', fillOpacity:op})});
+    lyr.bounds = lyr.overlay.getBounds();
+  }
+  async function handleLayerFiles(fileList){
+    const files = Array.from(fileList || []); if(!files.length) return;
+    const tif = files.find(f => /\.tiff?$/i.test(f.name)), aux = files.find(f => /\.xml$/i.test(f.name)), vec = files.find(f => /\.(zip|geojson|json)$/i.test(f.name));
+    if(!tif && !vec){ toast('Pilih file .tif, .zip (shapefile), atau .geojson'); return; }
+    try{
+      const lyr = tif ? await loadRasterLayer(tif, aux) : await loadVectorLayer(vec);
+      removeLayer(true); layer = lyr; layerVersion++;
+      layer.overlay.addTo(map); layerCtl.addOverlay(layer.overlay, 'Interpretasi: ' + layer.name);
+      if(!markers.size) map.fitBounds(layer.bounds);
+      $('layerCard').open = true; renderLayerCard(); renderClassList(); recomputeHits();
+      toast(`Layer ${layer.name} dimuat`);
+    }catch(e){ console.error(e); toast(e.message || 'Gagal membaca layer'); }
+    finally{ setProgress(null); }
+  }
+  function removeLayer(silent){
+    if(!layer) return; map.removeLayer(layer.overlay); layerCtl.removeLayer(layer.overlay); if(layer.blobUrl) URL.revokeObjectURL(layer.blobUrl);
+    layer = null; layerVersion++; for(const r of records) r.hit = undefined;
+    if(!silent){ renderLayerCard(); renderDetail(); renderClassList(); }
+  }
+  function renderLayerCard(){
+    $('layerTools').hidden = !layer; $('pickLayer').querySelector('svg').nextSibling.textContent = layer ? 'Ganti layer' : 'Unggah layer';
+    if(!layer){ $('layerTitle').textContent = 'Layer interpretasi'; $('layerState').textContent = 'Opsional · TIF, SHP (.zip), GeoJSON'; $('layerCopy').textContent = 'GeoTIFF hasil interpretasi (sertakan .tif.aux.xml agar nama kelas ikut terbaca), Shapefile dalam .zip, atau GeoJSON.'; return; }
+    $('layerTitle').textContent = layer.name; $('layerCopy').textContent = layer.info; $('layerState').textContent = (map.hasLayer(layer.overlay) ? 'Tampil' : 'Tersembunyi') + ' · ' + (layer.kind === 'raster' ? (layer.categorical ? `${layer.legend.length} kelas` : 'raster') : `kolom ${layer.field}`);
+    const fs = $('fieldSelect'); fs.hidden = layer.kind !== 'vector';
+    if(layer.kind === 'vector') fs.innerHTML = layer.keys.map(k => `<option ${k === layer.field ? 'selected' : ''}>${safe(k)}</option>`).join('');
+    $('autoFill').disabled = layer.nb === 3; $('layerVis').classList.toggle('on', map.hasLayer(layer.overlay)); $('layerVis').textContent = map.hasLayer(layer.overlay) ? 'Tampil' : 'Tersembunyi';
+  }
+  async function hitFor(r){
+    if(!layer || !hasLoc(r)) return null;
+    if(r.hitV === layerVersion) return r.hit;
+    let h = null; try{ h = await layer.sample(latOf(r), lonOf(r)); }catch(e){ console.warn(e); }
+    r.hit = h; r.hitV = layerVersion; return h;
+  }
+  async function recomputeHits(){ if(activeKey) renderDetail(); }
+  async function renderLayerHit(r){
+    const el = $('dLayer');
+    if(!layer || layer.nb === 3){ el.hidden = true; return; }
+    if(!hasLoc(r)){ el.hidden = false; el.innerHTML = 'Lokasi belum ada, nilai layer tidak bisa dibaca'; return; }
+    el.hidden = false; el.innerHTML = 'Membaca layer…';
+    const h = await hitFor(r); if(activeKey !== r.key) return;
+    if(!h || h.label == null){ el.innerHTML = 'Titik berada di luar layer / tanpa nilai'; return; }
+    const same = r.m.awal && norm(r.m.awal) === norm(h.label);
+    el.innerHTML = `<span>Layer: <b>${safe(h.label)}</b>${layer.kind === 'raster' && layer.categorical ? ` <span style="opacity:.7">(nilai ${safe(h.value)})</span>` : ''}</span>${same ? '<span style="opacity:.7">✓ sama dgn isian</span>' : `<button class="mini-btn" data-act="useLayer" type="button">Pakai</button>`}`;
+  }
+  async function autoFillFromLayer(){
+    if(!layer) return;
+    const targets = records.filter(r => !r.m.ex && hasLoc(r));
+    if(!targets.length){ toast('Belum ada sampel dengan lokasi'); return; }
+    setProgress('Membaca nilai layer di titik sampel…', 0, targets.length);
+    const hits = []; let i = 0;
+    for(const r of targets){ hits.push([r, await hitFor(r)]); if(++i % 10 === 0) setProgress('Membaca nilai layer di titik sampel…', i, targets.length); }
+    setProgress(null);
+    const usable = hits.filter(([, h]) => h && h.label != null);
+    const conflict = usable.filter(([r, h]) => r.m.awal && norm(r.m.awal) !== norm(h.label)).length;
+    let overwrite = false;
+    if(conflict) overwrite = confirm(`${conflict} sampel sudah punya isian interpretasi awal yang berbeda dari layer.\n\nOK = timpa dengan nilai layer\nBatal = isi yang masih kosong saja`);
+    let n = 0;
+    for(const [r, h] of usable){ if(!r.m.awal || overwrite){ if(r.m.awal !== String(h.label)){ r.m.awal = String(h.label); n++; } } }
+    saveStore(); refreshAll(); if(activeKey) renderDetail();
+    const outside = targets.length - usable.length;
+    toast(`${n} isian interpretasi awal diisi dari layer${outside ? ` · ${outside} titik di luar layer` : ''}`);
+  }
+  function openLegend(){
+    if(!layer) return;
+    const editable = layer.kind === 'raster' && layer.categorical;
+    let html = '';
+    if(!layer.legend.length) html = '<p>Layer ini tidak bersifat kategorik, jadi tidak ada legenda kelas.</p>';
+    else{
+      html += editable ? '<p>Beri nama tiap nilai piksel agar kolom "Interpretasi awal" berisi nama kelas, bukan angka. Nama tersimpan untuk file TIF ini.</p>' : '<p>Warna kelas dari kolom yang dipilih.</p>';
+      html += `<div class="tbl-wrap"><table class="tbl"><thead><tr><th></th><th>${editable ? 'Nilai' : 'Kelas'}</th>${editable ? '<th class="left">Nama kelas</th>' : ''}<th>Luas relatif</th></tr></thead><tbody>`;
+      html += layer.legend.map((l, i) => `<tr><td><span class="swatch" style="background:${l.color}"></span></td><td${editable ? '' : ' class="left"'}>${safe(l.value)}</td>${editable ? `<td class="left"><input data-li="${i}" value="${safe(l.label)}" list="classList"></td>` : ''}<td>${l.pct.toFixed(1)}%</td></tr>`).join('');
+      html += '</tbody></table></div>';
+    }
+    openModal('Legenda: ' + layer.name, html);
+    if(editable) $('modalBody').querySelectorAll('input[data-li]').forEach(inp => inp.addEventListener('input', () => {
+      const l = layer.legend[+inp.dataset.li]; l.label = inp.value.trim() || `Kelas ${l.value}`;
+      const saved = Object.fromEntries(layer.legend.map(e => [e.value, e.label])); try{ localStorage.setItem(legendStoreKey(layer.file), JSON.stringify(saved)); }catch{}
+      layerVersion++; renderClassList(); if(activeKey) renderLayerHit(byKey.get(activeKey));
+    }));
+  }
+
+  // ---------- Accuracy ----------
+  function accuracyData(){
+    const pairs = records.filter(r => !r.m.ex && r.m.awal && r.m.aktual);
+    const labels = new Map();
+    for(const r of pairs) for(const v of [r.m.awal, r.m.aktual]) if(!labels.has(norm(v))) labels.set(norm(v), v.trim());
+    const keys = [...labels.keys()].sort((a, b) => labels.get(a).localeCompare(labels.get(b), 'id'));
+    const idx = new Map(keys.map((k, i) => [k, i])); const n = keys.length;
+    const M = Array.from({length:n}, () => new Array(n).fill(0));
+    for(const r of pairs) M[idx.get(norm(r.m.awal))][idx.get(norm(r.m.aktual))]++;
+    const N = pairs.length, row = M.map(r => r.reduce((a, b) => a + b, 0)), col = keys.map((_, j) => M.reduce((a, r) => a + r[j], 0));
+    const diag = keys.reduce((a, _, i) => a + M[i][i], 0);
+    const pe = keys.reduce((a, _, i) => a + row[i] * col[i], 0);
+    const oa = N ? diag / N : 0, kappa = N && (N * N - pe) ? (N * diag - pe) / (N * N - pe) : 0;
+    return {pairs, names:keys.map(k => labels.get(k)), M, N, row, col, diag, oa, kappa};
+  }
+  const pct = v => (v * 100).toFixed(1).replace('.', ',') + '%';
+  function openAccuracy(){
+    const d = accuracyData(); const act = records.filter(r => !r.m.ex).length;
+    if(!d.N){ openModal('Uji akurasi interpretasi', `<p>Belum ada sampel yang memiliki <b>interpretasi awal</b> dan <b>aktual</b> sekaligus. Isi keduanya di panel detail, atau pakai "Isi interpretasi awal dari layer".</p>`); return; }
+    let html = `<div class="metric-row"><div class="metric"><b>${pct(d.oa)}</b><span>Akurasi keseluruhan</span></div><div class="metric"><b>${d.kappa.toFixed(3).replace('.', ',')}</b><span>Koefisien Kappa</span></div><div class="metric"><b>${d.diag}/${d.N}</b><span>Sampel sesuai</span></div><div class="metric"><b>${act - d.N}</b><span>Sampel belum lengkap</span></div></div>`;
+    html += `<p>Baris = interpretasi awal (peta), kolom = aktual (lapangan). User's accuracy dihitung per baris, producer's accuracy per kolom.</p>`;
+    html += `<div class="tbl-wrap"><table class="tbl" id="cmTable"><thead><tr><th class="left">Interpretasi \\ Aktual</th>${d.names.map(n => `<th>${safe(n)}</th>`).join('')}<th>Total</th><th>User's Acc.</th></tr></thead><tbody>`;
+    d.names.forEach((n, i) => { html += `<tr><th class="left">${safe(n)}</th>${d.M[i].map((v, j) => `<td class="${i === j ? 'diag' : ''}">${v || ''}</td>`).join('')}<td><b>${d.row[i]}</b></td><td>${d.row[i] ? pct(d.M[i][i] / d.row[i]) : '–'}</td></tr>`; });
+    html += `<tr><th class="left">Total</th>${d.col.map(v => `<td><b>${v}</b></td>`).join('')}<td><b>${d.N}</b></td><td></td></tr>`;
+    html += `<tr><th class="left">Producer's Acc.</th>${d.col.map((v, j) => `<td>${v ? pct(d.M[j][j] / v) : '–'}</td>`).join('')}<td></td><td><b>${pct(d.oa)}</b></td></tr></tbody></table></div>`;
+    html += `<div class="modal-actions"><button class="btn ghost" id="cmCopy">Salin tabel (tempel ke Excel/Word)</button></div>`;
+    openModal('Uji akurasi interpretasi', html);
+    $('cmCopy').onclick = () => {
+      const lines = [['Interpretasi \\ Aktual', ...d.names, 'Total', "User's Acc."].join('\t')];
+      d.names.forEach((n, i) => lines.push([n, ...d.M[i], d.row[i], d.row[i] ? pct(d.M[i][i] / d.row[i]) : ''].join('\t')));
+      lines.push(['Total', ...d.col, d.N, ''].join('\t'));
+      lines.push(["Producer's Acc.", ...d.col.map((v, j) => v ? pct(d.M[j][j] / v) : ''), '', pct(d.oa)].join('\t'));
+      lines.push(''); lines.push(`Akurasi keseluruhan\t${pct(d.oa)}`); lines.push(`Kappa\t${d.kappa.toFixed(3).replace('.', ',')}`);
+      copyText(lines.join('\n'), 'Matriks konfusi disalin');
+    };
+  }
+
+  // ---------- Export ----------
+  function exportRows(onlyDone){
+    const act = records.filter(r => !r.m.ex).sort((a, b) => a.m.no - b.m.no);
+    return act.filter(r => !onlyDone || r.m.done).map((r, i) => {
+      const la = latOf(r), lo = lonOf(r), u = hasLoc(r) ? toUTM(la, lo) : null;
+      return {r, no:i + 1, lon: lo == null ? '' : +lo.toFixed(7), lat: la == null ? '' : +la.toFixed(7), awal: r.m.awal || '', aktual: r.m.aktual || '', geo: r.path,
+        sesuai: r.m.awal && r.m.aktual ? (isBad(r) ? 'Tidak' : 'Ya') : '', id: pad(r.m.no), file: r.name, tanggal: r.date ? fmtDate(r.date) : '',
+        status: r.m.done ? 'Selesai' : 'Belum', ux: u ? +u.x.toFixed(2) : '', uy: u ? +u.y.toFixed(2) : '', uz: u ? u.zone : '', ket: r.m.ket || '',
+        sumber: !hasLoc(r) ? 'Tidak ada' : r.m.mlat != null ? 'Manual' : 'GPS foto'};
+    });
+  }
+  const EXTRA_COLS = [['sesuai','Sesuai'],['id','ID Foto'],['file','Nama File'],['tanggal','Tanggal Foto'],['status','Status Cek'],['ux','X UTM'],['uy','Y UTM'],['uz','Zona UTM'],['sumber','Sumber Koordinat'],['ket','Keterangan']];
+  function openExport(){
+    const act = records.filter(r => !r.m.ex), done = act.filter(r => r.m.done).length;
+    openModal('Ekspor tabel sampel', `
+      <p>Kolom utama: <b>No, Longitude, Latitude, Interpretasi Awal, Aktual, Geotagging</b>, lalu kolom bantu (Sesuai, ID Foto, Nama File, Tanggal, Status, UTM, Keterangan). Foto yang dikeluarkan tidak ikut. No diurutkan 1, 2, 3… mengikuti nomor foto.</p>
+      <h4>Format</h4>
+      <div class="opt-grid">
+        <label class="opt"><input type="radio" name="fmt" value="xlsx-photo" checked><div><b>Excel + foto</b><span>Kolom Geotagging berisi foto. Cocok untuk lampiran laporan.</span></div></label>
+        <label class="opt"><input type="radio" name="fmt" value="xlsx"><div><b>Excel tanpa foto</b><span>Geotagging berisi nama file. Lebih ringan.</span></div></label>
+        <label class="opt"><input type="radio" name="fmt" value="csv"><div><b>CSV</b><span>Untuk QGIS/ArcGIS (Add XY data) atau pandas.</span></div></label>
+        <label class="opt"><input type="radio" name="fmt" value="geojson"><div><b>GeoJSON titik</b><span>Langsung jadi layer titik sampel di QGIS/ArcGIS.</span></div></label>
+      </div>
+      <h4>Cakupan</h4>
+      <div class="opt-grid">
+        <label class="opt"><input type="radio" name="scope" value="all" checked><div><b>Semua sampel aktif</b><span>${act.length} sampel</span></div></label>
+        <label class="opt"><input type="radio" name="scope" value="done"><div><b>Hanya yang selesai</b><span>${done} sampel</span></div></label>
+      </div>
+      <div class="modal-actions"><button class="btn ghost" id="exCancel">Batal</button><button class="btn" id="exGo">Ekspor</button></div>`);
+    $('exCancel').onclick = closeModal;
+    $('exGo').onclick = async () => {
+      const fmt = document.querySelector('input[name=fmt]:checked').value, onlyDone = document.querySelector('input[name=scope]:checked').value === 'done';
+      const rows = exportRows(onlyDone); if(!rows.length){ toast('Tidak ada sampel untuk diekspor'); return; }
+      closeModal();
+      try{
+        if(fmt === 'csv') exportCSV(rows); else if(fmt === 'geojson') exportGeoJSON(rows); else await exportXLSX(rows, fmt === 'xlsx-photo');
+      }catch(e){ console.error(e); toast('Ekspor gagal: ' + (e.message || e)); setProgress(null); }
+    };
+  }
+  function exportCSV(rows){
+    const head = ['No','Longitude','Latitude','Interpretasi Awal','Aktual','Geotagging', ...EXTRA_COLS.map(c => c[1])];
+    const lines = [head, ...rows.map(x => [x.no, x.lon, x.lat, x.awal, x.aktual, x.geo, ...EXTRA_COLS.map(c => x[c[0]])])];
+    const csv = '﻿' + lines.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    download(new Blob([csv], {type:'text/csv;charset=utf-8'}), `${fileStem()}_sampel_PL.csv`); toast(`${rows.length} baris diekspor ke CSV`);
+  }
+  function exportGeoJSON(rows){
+    const fc = {type:'FeatureCollection', features: rows.filter(x => x.lat !== '').map(x => ({type:'Feature', geometry:{type:'Point', coordinates:[x.lon, x.lat]}, properties:{no:x.no, interp_awal:x.awal, aktual:x.aktual, sesuai:x.sesuai, id_foto:x.id, file:x.file, geotag:x.geo, tanggal:x.tanggal, status:x.status, keterangan:x.ket, sumber_xy:x.sumber}}))};
+    download(new Blob([JSON.stringify(fc, null, 1)], {type:'application/geo+json'}), `${fileStem()}_sampel_PL.geojson`);
+    toast(`${fc.features.length} titik diekspor ke GeoJSON${rows.length - fc.features.length ? ` · ${rows.length - fc.features.length} tanpa koordinat dilewati` : ''}`);
+  }
+  async function photoJpeg(r, maxW, maxH){
+    let src, w, h;
+    try{ src = await createImageBitmap(r.file, {imageOrientation:'from-image'}); w = src.width; h = src.height; }
+    catch{ src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = photoURL(r); }); w = src.naturalWidth; h = src.naturalHeight; }
+    const s = Math.min(maxW / w, maxH / h, 1), cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch; c.getContext('2d').drawImage(src, 0, 0, cw, ch); src.close?.();
+    return {data: c.toDataURL('image/jpeg', .82).split(',')[1], w:cw, h:ch};
+  }
+  async function exportXLSX(rows, withPhoto){
+    setProgress('Memuat penyusun Excel…'); await loadScript(CDN.exceljs);
+    const wb = new ExcelJS.Workbook(); wb.creator = 'PhotoMap'; wb.created = new Date();
+    const ws1 = wb.addWorksheet('Sampel PL', {views:[{state:'frozen', ySplit:1}]});
+    ws1.columns = [
+      {header:'No', key:'no', width:6}, {header:'Longitude', key:'lon', width:13}, {header:'Latitude', key:'lat', width:13},
+      {header:'Interpretasi Awal', key:'awal', width:22}, {header:'Aktual', key:'aktual', width:22}, {header:'Geotagging', key:'geo', width: withPhoto ? 34 : 30},
+      ...EXTRA_COLS.map(([k, h]) => ({header:h, key:k, width: k === 'ket' ? 34 : k === 'file' ? 24 : 13}))
+    ];
+    const head = ws1.getRow(1); head.font = {bold:true, color:{argb:'FFFFFFFF'}}; head.alignment = {vertical:'middle', horizontal:'center', wrapText:true}; head.height = 22;
+    head.eachCell(c => { c.fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FF426B50'}}; });
+    const border = {top:{style:'thin', color:{argb:'FFD5DAD3'}}, left:{style:'thin', color:{argb:'FFD5DAD3'}}, bottom:{style:'thin', color:{argb:'FFD5DAD3'}}, right:{style:'thin', color:{argb:'FFD5DAD3'}}};
+    let i = 0;
+    for(const x of rows){
+      const {r: _rec, ...vals} = x;
+      const row = ws1.addRow({...vals, geo: withPhoto ? '' : x.geo});
+      row.alignment = {vertical:'middle', wrapText:true}; row.getCell('no').alignment = {vertical:'middle', horizontal:'center'};
+      ['lon','lat'].forEach(k => row.getCell(k).numFmt = '0.000000'); ['ux','uy'].forEach(k => row.getCell(k).numFmt = '0.00');
+      row.eachCell({includeEmpty:true}, c => c.border = border);
+      if(x.sesuai === 'Tidak') row.getCell('sesuai').font = {color:{argb:'FFA54D43'}, bold:true};
+      if(withPhoto){
+        row.height = 118;
+        setProgress('Menyisipkan foto ke Excel…', ++i, rows.length);
+        try{
+          const p = await photoJpeg(x.r, 230, 150);
+          const id = wb.addImage({base64:p.data, extension:'jpeg'});
+          ws1.addImage(id, {tl:{col:5 + (234 - p.w) / 2 / 234 * .95, row:row.number - 1 + (157 - p.h) / 2 / 157}, ext:{width:p.w, height:p.h}, editAs:'oneCell'});
+        }catch{ row.getCell('geo').value = x.geo; }
+      }
+    }
+    ws1.autoFilter = {from:'A1', to:{row:1, column:ws1.columns.length}};
+    // confusion matrix sheet
+    const d = accuracyData();
+    if(d.N){
+      const ws2 = wb.addWorksheet('Matriks Konfusi');
+      ws2.addRow(['Interpretasi \\ Aktual', ...d.names, 'Total', "User's Accuracy"]).font = {bold:true};
+      d.names.forEach((n, k) => ws2.addRow([n, ...d.M[k], d.row[k], d.row[k] ? d.M[k][k] / d.row[k] : null]));
+      ws2.addRow(['Total', ...d.col, d.N]).font = {bold:true};
+      ws2.addRow(["Producer's Accuracy", ...d.col.map((v, j) => v ? d.M[j][j] / v : null), null, d.oa]);
+      ws2.addRow([]); ws2.addRow(['Akurasi keseluruhan', d.oa]); ws2.addRow(['Koefisien Kappa', +d.kappa.toFixed(4)]); ws2.addRow(['Jumlah sampel', d.N]);
+      ws2.getColumn(1).width = 24; for(let c = 2; c <= d.names.length + 3; c++) ws2.getColumn(c).width = 14;
+      const lastCol = d.names.length + 3;
+      for(let r = 2; r <= d.names.length + 1; r++){ ws2.getRow(r).getCell(lastCol).numFmt = '0.0%'; ws2.getRow(r).getCell(r).fill = {type:'pattern', pattern:'solid', fgColor:{argb:'FFE7F2E9'}}; }
+      ws2.getRow(d.names.length + 3).eachCell(c => { if(typeof c.value === 'number') c.numFmt = '0.0%'; });
+      ws2.getRow(d.names.length + 5).getCell(2).numFmt = '0.0%';
+    }
+    const ws3 = wb.addWorksheet('Info');
+    [['Proyek', store.folder], ['Diekspor', fmtDate(new Date())], ['Jumlah baris', rows.length], ['Sampel aktif', records.filter(r => !r.m.ex).length], ['Dikeluarkan (non-PL)', records.filter(r => r.m.ex).length], ['Layer interpretasi', layer?.name || '-'], ['Sistem koordinat', 'WGS 84 (EPSG:4326); UTM dihitung dari lat/lon']].forEach(r => ws3.addRow(r));
+    ws3.getColumn(1).width = 24; ws3.getColumn(2).width = 50;
+    setProgress('Menyusun file Excel…');
+    const buf = await wb.xlsx.writeBuffer();
+    download(new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}), `${fileStem()}_sampel_PL.xlsx`);
+    setProgress(null); toast(`${rows.length} baris diekspor ke Excel${withPhoto ? ' dengan foto' : ''}`);
+  }
+
+  // ---------- Project backup / classes / renumber ----------
+  function backupProject(){
+    if(!store){ toast('Belum ada proyek aktif'); return; }
+    download(new Blob([JSON.stringify({...store, exported:new Date().toISOString()}, null, 1)], {type:'application/json'}), `${fileStem()}_proyek_photomap.json`);
+    toast('Cadangan proyek disimpan');
+  }
+  async function restoreProject(file){
+    try{
+      const data = JSON.parse(await file.text()); if(!data.photos) throw new Error('bukan file proyek PhotoMap');
+      if(store && records.length){
+        let n = 0; for(const [k, v] of Object.entries(data.photos)){ store.photos[k] = {...(store.photos[k] || {}), ...v}; n++; }
+        if(data.classes) store.classes = data.classes;
+        store.nextNo = Math.max(store.nextNo, data.nextNo || 1, ...Object.values(store.photos).map(p => (p.no || 0) + 1));
+        for(const r of records) if(store.photos[r.key]) r.m = store.photos[r.key];
+        records.sort((a, b) => a.m.no - b.m.no); saveStore(); refreshAll(); if(activeKey) renderDetail();
+        toast(`${n} data foto dipulihkan dari cadangan`);
+      }else{
+        localStorage.setItem(storeKey(data.folder), JSON.stringify(data)); localStorage.setItem(PREFIX + 'last', data.folder); showResumeHint();
+        toast(`Cadangan "${data.folder}" dimuat. Sekarang pilih folder fotonya.`);
+      }
+    }catch(e){ toast('Gagal memuat cadangan: ' + e.message); }
+  }
+  function openClasses(){
+    const cur = (store?.classes?.length ? store.classes : DEFAULT_CLASSES).join('\n');
+    openModal('Daftar kelas penggunaan lahan', `<p>Satu kelas per baris. Daftar ini muncul sebagai saran saat mengisi interpretasi awal dan aktual. Kelas dari legenda layer dan isian sebelumnya tetap ikut disarankan.</p><textarea class="inp" id="classText" style="height:260px;font-size:12px">${safe(cur)}</textarea><div class="modal-actions"><button class="btn ghost" id="clsDefault">Kembalikan bawaan</button><button class="btn" id="clsSave">Simpan</button></div>`);
+    $('clsDefault').onclick = () => { $('classText').value = DEFAULT_CLASSES.join('\n'); };
+    $('clsSave').onclick = () => {
+      const arr = [...new Set($('classText').value.split('\n').map(s => s.trim()).filter(Boolean))];
+      if(!store){ toast('Pilih folder dulu agar daftar kelas tersimpan di proyek'); return; }
+      store.classes = arr; saveStore(); renderClassList(); if(activeKey) renderQuick(); closeModal(); toast(`${arr.length} kelas disimpan`);
+    };
+  }
+  function renumber(){
+    if(!records.length) return;
+    if(!confirm('Nomori ulang semua sampel aktif menjadi 1, 2, 3… sesuai urutan waktu foto?\nFoto yang dikeluarkan diberi nomor setelahnya.\n\nNomor lama yang mungkin sudah kamu catat akan berubah.')) return;
+    const chrono = (a, b) => a.dateMs - b.dateMs || a.m.no - b.m.no;
+    const act = records.filter(r => !r.m.ex).sort(chrono), ex = records.filter(r => r.m.ex).sort(chrono);
+    let n = 1; for(const r of [...act, ...ex]) r.m.no = n++;
+    store.nextNo = n; records.sort((a, b) => a.m.no - b.m.no); saveStore(); refreshAll(); if(activeKey) renderDetail(); toast(`Sampel aktif kini bernomor ${pad(1)}–${pad(act.length)}`);
+  }
+  function resetProject(){
+    if(!store) return;
+    if(!confirm(`Hapus semua nomor, status, dan isian untuk proyek "${store.folder}"?\nFoto di komputer tidak terpengaruh. Tindakan ini tidak bisa dibatalkan (kecuali kamu punya file cadangan).`)) return;
+    localStorage.removeItem(storeKey(store.folder));
+    const folder = store.folder; store = newStore(folder);
+    const chrono = records.slice().sort((a, b) => a.dateMs - b.dateMs || a.path.localeCompare(b.path, undefined, {numeric:true}));
+    for(const r of chrono){ r.m = store.photos[r.key] = {no:store.nextNo++, ex:false, done:false, awal:'', aktual:'', ket:''}; }
+    records.sort((a, b) => a.m.no - b.m.no); saveStore(); closeDetail(); refreshAll(); toast('Data proyek direset');
+  }
+
+  // ---------- Sort view ----------
+  function openSort(){ $('sortView').hidden = false; renderSort(); }
+  function renderSort(){
+    const grid = $('sortGrid'); grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for(const r of records){
+      if(sortHideEx && r.m.ex) continue;
+      const card = document.createElement('button'); card.type = 'button'; card.className = 'sort-card' + (r.m.ex ? ' excluded' : ''); card.dataset.key = r.key;
+      card.innerHTML = `<div class="sc-img">${r.thumbUrl ? thumbHTML(r) : `<img src="${photoURL(r)}" loading="lazy" decoding="async" alt="">`}</div><div class="sc-meta"><b>${pad(r.m.no)}</b><span>${safe(r.date ? fmtDate(r.date, true) : r.name)}</span></div><span class="sc-flag">${r.m.ex ? 'Dikeluarkan' : 'Sampel'}</span>`;
+      card.title = r.path; frag.append(card);
+    }
+    grid.append(frag); updateSortCount();
+  }
+  function updateSortCount(){ const ex = records.filter(r => r.m.ex).length; $('sortCount').textContent = `${records.length - ex} sampel · ${ex} dikeluarkan`; }
+  function paintSortCard(card, r){ card.classList.toggle('excluded', r.m.ex); card.querySelector('.sc-flag').textContent = r.m.ex ? 'Dikeluarkan' : 'Sampel'; }
+  $('sortGrid').addEventListener('click', e => {
+    const card = e.target.closest('.sort-card'); if(!card) return;
+    const r = byKey.get(card.dataset.key); const target = !r.m.ex;
+    if(e.shiftKey && lastSortClick){
+      const cards = [...$('sortGrid').children]; const a = cards.findIndex(c => c.dataset.key === lastSortClick), b = cards.indexOf(card);
+      const [s, t] = a < b ? [a, b] : [b, a];
+      for(let k = s; k <= t; k++){ const rr = byKey.get(cards[k].dataset.key); rr.m.ex = target; paintSortCard(cards[k], rr); }
+    }else{ r.m.ex = target; paintSortCard(card, r); }
+    lastSortClick = card.dataset.key; saveStore(); updateSortCount();
+  });
+  $('sortDone').onclick = () => { $('sortView').hidden = true; lastSortClick = null; refreshAll(); if(activeKey) renderDetail(); };
+  $('sortOnlyKept').onclick = () => { sortHideEx = !sortHideEx; $('sortOnlyKept').classList.toggle('on', sortHideEx); renderSort(); };
+
+  // ---------- Lightbox / modal ----------
+  function openLightbox(){
+    const r = byKey.get(activeKey); if(!r) return;
+    $('lightbox').hidden = false; $('lbStage').classList.remove('zoom'); $('lbImg').src = photoURL(r);
+    $('lbTitle').textContent = `${pad(r.m.no)} · ${r.name}${r.m.aktual ? ' · ' + r.m.aktual : ''}`;
+  }
+  const closeLightbox = () => { $('lightbox').hidden = true; };
+  function openModal(title, html){ $('modalTitle').textContent = title; $('modalBody').innerHTML = html; $('modal').hidden = false; }
+  const closeModal = () => { $('modal').hidden = true; };
+  function openHelp(){
+    openModal('Panduan alur kerja', `
+      <ol class="steps">
+        <li><b>Pilih folder foto lapangan.</b> Semua foto langsung diberi nomor urut (#001, #002…) sesuai waktu pemotretan. Nomor ini tersimpan, jadi besok tinggal pilih folder yang sama.</li>
+        <li><b>Sortir.</b> Tombol <b>Sortir</b> membuka galeri. Klik foto yang bukan UBST/PL untuk mengeluarkannya. Shift + klik memilih satu rentang.</li>
+        <li><b>Unggah layer interpretasi</b> (opsional). GeoTIFF kelas PL, Shapefile .zip, atau GeoJSON. Klik "Isi interpretasi awal dari layer" agar kolom interpretasi awal terisi otomatis dari nilai di titik foto.</li>
+        <li><b>Cek satu per satu.</b> Klik titik atau baris, lihat fotonya, isi <b>Aktual</b>, lalu Enter untuk menandai selesai dan lompat ke sampel berikutnya yang belum.</li>
+        <li><b>Ekspor & uji akurasi.</b> Ekspor tabel No / Longitude / Latitude / Interpretasi Awal / Aktual / Geotagging ke Excel (dengan foto), CSV, atau GeoJSON. Tombol <b>Akurasi</b> menampilkan matriks konfusi, akurasi keseluruhan, dan Kappa.</li>
+      </ol>
+      <h4>Pintasan keyboard</h4>
+      <div class="help-grid"><kbd>← / →</kbd><span>Foto sebelumnya / berikutnya dalam daftar</span><kbd>Enter</kbd><span>(di kolom Aktual) selesai & lanjut</span><kbd>D</kbd><span>Tandai / batal selesai</span><kbd>X</kbd><span>Keluarkan / kembalikan foto</span><kbd>F</kbd><span>Foto layar penuh</span><kbd>Esc</kbd><span>Tutup panel / batal</span></div>
+      <h4>Catatan</h4>
+      <p>Data tersimpan di browser ini (localStorage). Jika pindah laptop/browser atau mau berjaga-jaga, pakai menu ⋯ → Simpan cadangan proyek. Foto HEIC dari iPhone perlu diubah ke JPG dulu. Foto tanpa GPS tetap bisa dinilai; lokasinya bisa ditaruh manual di peta.</p>
+      <h4>Pembuat</h4>
+      <div class="author-card"><b>Ageng Haryo Widagdo</b><br>Kartografi dan Penginderaan Jauh, Fakultas Geografi, Universitas Gadjah Mada<br>© 2026 · <b>Please do not duplicate.</b> Dilarang menyalin, mengubah, atau menyebarkan ulang kode halaman ini tanpa izin pembuat.</div>
+      <h4 id="srcHead">Sumber & lisensi</h4>
+      <p>PhotoMap dibangun dengan library dan layanan berikut. Bagian-bagian ini milik pembuatnya masing-masing dan berlaku lisensinya sendiri.</p>
+      <ul class="src-list">
+        <li><a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> · peta interaktif · BSD-2-Clause</li>
+        <li><a href="https://github.com/mattiasw/ExifReader" target="_blank" rel="noopener">ExifReader</a> · pembaca metadata EXIF/GPS foto · MPL-2.0</li>
+        <li><a href="https://geotiffjs.github.io" target="_blank" rel="noopener">geotiff.js</a> · pembaca GeoTIFF · MIT</li>
+        <li><a href="https://github.com/proj4js/proj4js" target="_blank" rel="noopener">proj4js</a> · transformasi sistem koordinat · MIT</li>
+        <li><a href="https://github.com/calvinmetcalf/shapefile-js" target="_blank" rel="noopener">shpjs</a> · pembaca Shapefile (.zip) · MIT</li>
+        <li><a href="https://github.com/exceljs/exceljs" target="_blank" rel="noopener">ExcelJS</a> · ekspor Excel · MIT</li>
+        <li><a href="https://fonts.google.com/specimen/Plus+Jakarta+Sans" target="_blank" rel="noopener">Plus Jakarta Sans</a> · huruf · SIL Open Font License 1.1</li>
+        <li>Peta dasar <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Esri World Imagery</a>, World Topographic Map, dan World Street Map · Esri, Maxar, Earthstar Geographics, dan GIS User Community; tunduk pada ketentuan penggunaan Esri</li>
+        <li>Peta dasar <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © kontributor OpenStreetMap · ODbL</li>
+        <li><a href="https://epsg.io" target="_blank" rel="noopener">epsg.io</a> · definisi sistem koordinat untuk GeoTIFF di luar UTM/WGS 84</li>
+      </ul>
+      <h4>Rujukan metode uji akurasi</h4>
+      <ul class="src-list">
+        <li>Cohen, J. (1960). A coefficient of agreement for nominal scales. <i>Educational and Psychological Measurement, 20</i>(1), 37–46. <a href="https://doi.org/10.1177/001316446002000104" target="_blank" rel="noopener">https://doi.org/10.1177/001316446002000104</a></li>
+        <li>Congalton, R. G. (1991). A review of assessing the accuracy of classifications of remotely sensed data. <i>Remote Sensing of Environment, 37</i>(1), 35–46. <a href="https://doi.org/10.1016/0034-4257(91)90048-B" target="_blank" rel="noopener">https://doi.org/10.1016/0034-4257(91)90048-B</a></li>
+      </ul>`);
+  }
+
+  // ---------- Events ----------
+  $('pickFolder').onclick = () => { if(isTouchPhone()) return $('filesInput').click(); if(!('webkitdirectory' in document.createElement('input'))){ toast('Browser ini tidak mendukung pilih folder. Pakai "atau pilih file", atau buka di Chrome/Edge.'); return; } $('folderInput').click(); };
+  $('pickFiles').onclick = () => $('filesInput').click();
+  let appendNext = false;
+  $('folderInput').onchange = e => { processFiles(e.target.files, true, appendNext); appendNext = false; e.target.value = ''; };
+  $('filesInput').onchange = e => { processFiles(e.target.files, false, appendNext); appendNext = false; e.target.value = ''; };
+  $('pickFolder').addEventListener('click', () => { appendNext = false; }, true);
+  $('pickFiles').addEventListener('click', () => { appendNext = false; }, true);
+  $('addPhotos').onclick = e => { e.stopPropagation(); if(isTouchPhone()){ appendNext = true; return $('filesInput').click(); } $('addPop').hidden = !$('addPop').hidden; };
+  $('addFolder').onclick = () => { $('addPop').hidden = true; appendNext = true; $('folderInput').click(); };
+  $('addFiles').onclick = () => { $('addPop').hidden = true; appendNext = true; $('filesInput').click(); };
+  $('switchProject').onclick = () => { $('addPop').hidden = true; appendNext = false; if(isTouchPhone()) return $('filesInput').click(); $('folderInput').click(); };
+  document.addEventListener('click', e => { if(!e.target.closest('#addPop,#addPhotos')) $('addPop').hidden = true; });
+  $('pickLayer').onclick = () => $('layerInput').click();
+  $('layerInput').onchange = e => { handleLayerFiles(e.target.files); e.target.value = ''; };
+  $('projectInput').onchange = e => { if(e.target.files[0]) restoreProject(e.target.files[0]); e.target.value = ''; };
+  $('opacity').oninput = e => { if(!layer) return; const v = +e.target.value; if(layer.kind === 'raster') layer.overlay.setOpacity(v); else layer.overlay.setStyle({fillOpacity:v, opacity:Math.min(1, v + .3)}); };
+  $('layerVis').onclick = () => { if(!layer) return; if(map.hasLayer(layer.overlay)) map.removeLayer(layer.overlay); else layer.overlay.addTo(map); renderLayerCard(); };
+  map.on('overlayadd overlayremove', () => { if(layer) renderLayerCard(); });
+  $('layerLegend').onclick = openLegend;
+  $('layerRemove').onclick = () => removeLayer();
+  $('autoFill').onclick = autoFillFromLayer;
+  $('fieldSelect').onchange = e => { if(!layer) return; const vis = map.hasLayer(layer.overlay); layerCtl.removeLayer(layer.overlay); layer.field = e.target.value; buildVectorStyle(layer); layerCtl.addOverlay(layer.overlay, 'Interpretasi: ' + layer.name); if(vis) layer.overlay.addTo(map); try{ localStorage.setItem(legendStoreKey(layer.file), layer.field); }catch{} layerVersion++; renderClassList(); if(activeKey) renderDetail(); };
+  $('chips').addEventListener('click', e => { const c = e.target.closest('.chip'); if(c) setFilter(c.dataset.f); });
+  function setFilter(f, quiet){ filter = f; document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.f === f)); if(!quiet){ renderList(); syncMarkers(); updateStats(); } }
+  search.addEventListener('input', renderList);
+  $('fitBtn').onclick = fitAll;
+  $('labelBtn').onclick = () => { showLabels = !showLabels; $('map').classList.toggle('no-labels', !showLabels); $('labelBtn').classList.toggle('on', showLabels); };
+  $('trackBtn').onclick = () => { showTrack = !showTrack; $('trackBtn').classList.toggle('on', showTrack); syncTrack(); };
+  $('sortBtn').onclick = openSort;
+  $('exportBtn').onclick = openExport;
+  $('accBtn').onclick = openAccuracy;
+  $('moreBtn').onclick = e => { e.stopPropagation(); $('moreMenu').hidden = !$('moreMenu').hidden; };
+  document.addEventListener('click', e => { if(!e.target.closest('#moreMenu')) $('moreMenu').hidden = true; });
+  $('mBackup').onclick = backupProject; $('mRestore').onclick = () => $('projectInput').click(); $('mClasses').onclick = openClasses; $('mRenumber').onclick = renumber; $('mReset').onclick = resetProject;
+  $('helpBtn').onclick = openHelp;
+  $('creditBtn').onclick = () => { openHelp(); setTimeout(() => $('srcHead')?.scrollIntoView({behavior:'smooth', block:'start'}), 60); };
+  $('sidebarToggle').onclick = () => $('sidebar').classList.toggle('collapsed');
+  $('dPrev').onclick = () => step(-1); $('dNext').onclick = () => step(1); $('dClose').onclick = () => closeDetail();
+  $('dDone').onclick = () => { const r = byKey.get(activeKey); if(r) setDone(r, !r.m.done); };
+  $('dEx').onclick = () => { const r = byKey.get(activeKey); if(r) setExcluded(r, !r.m.ex); };
+  $('dPhotoBox').onclick = openLightbox;
+  $('fAwal').addEventListener('input', e => setField('awal', e.target.value));
+  $('fAwal').addEventListener('change', () => renderQuick());
+  $('fAktual').addEventListener('input', e => setField('aktual', e.target.value));
+  $('fKet').addEventListener('input', e => { setField('ket', e.target.value); $('ketSum').textContent = e.target.value || 'Opsional'; });
+  $('chipsMore').onclick = () => { const x = $('chipsExtra'); x.classList.toggle('closed'); $('chipsMore').textContent = x.classList.contains('closed') ? '+ filter' : '− tutup'; };
+  $('mapMoreBtn').onclick = () => $('mapActions').classList.toggle('open');
+  $('moreMenu').addEventListener('click', e => { if(e.target.closest('button')) $('moreMenu').hidden = true; });
+  $('fAktual').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('saveNext').click(); } });
+  $('fAwal').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); $('fAktual').focus(); } });
+  $('quick').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return; const r = byKey.get(activeKey); if(!r) return;
+    const v = b.dataset.same ? r.m.awal : b.dataset.v; $('fAktual').value = v; setField('aktual', v); $('fAktual').focus();
+  });
+  $('saveNext').onclick = () => {
+    const r = byKey.get(activeKey); if(!r) return;
+    if(!r.m.aktual && !confirm('Kolom Aktual masih kosong. Tetap tandai selesai?')) return;
+    if(!r.m.done) setDone(r, true);
+    document.activeElement?.blur(); nextPending();
+  };
+  $('dKv').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if(!b) return; const r = byKey.get(activeKey); if(!r) return;
+    if(b.dataset.act === 'copy') copyText(`${latOf(r).toFixed(6)}, ${lonOf(r).toFixed(6)}`, 'Koordinat disalin');
+    if(b.dataset.act === 'copyutm'){ const u = toUTM(latOf(r), lonOf(r)); copyText(`${u.x.toFixed(2)}\t${u.y.toFixed(2)}\t${u.zone}`, 'Koordinat UTM disalin'); }
+    if(b.dataset.act === 'pick') startPick(r);
+    if(b.dataset.act === 'remove') return removeFromProject(r);
+    if(b.dataset.act === 'resetloc'){ delete r.m.mlat; delete r.m.mlon; r.hitV = -1; saveStore(); refreshOne(r); syncTrack(); renderDetail(); if(hasLoc(r)) map.panTo([latOf(r), lonOf(r)]); }
+  });
+  $('dLayer').addEventListener('click', e => {
+    if(!e.target.closest('[data-act=useLayer]')) return; const r = byKey.get(activeKey); if(!r?.hit) return;
+    $('fAwal').value = r.hit.label; setField('awal', String(r.hit.label)); renderLayerHit(r); renderQuick();
+  });
+  $('pickCancel').onclick = cancelPick;
+  $('lbClose').onclick = closeLightbox; $('lbPrev').onclick = () => { step(-1); openLightbox(); }; $('lbNext').onclick = () => { step(1); openLightbox(); };
+  $('lbImg').onclick = e => { e.stopPropagation(); $('lbStage').classList.toggle('zoom'); };
+  $('lbStage').onclick = e => { if(e.target === $('lbStage')) closeLightbox(); };
+  $('modalClose').onclick = closeModal; $('modal').addEventListener('click', e => { if(e.target === $('modal')) closeModal(); });
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){
+      if(!$('modal').hidden) return closeModal();
+      if(!$('lightbox').hidden) return closeLightbox();
+      if(locPick) return cancelPick();
+      if(!$('sortView').hidden) return $('sortDone').click();
+      if(isTyping(e)) return e.target.blur();
+      if(activeKey) return closeDetail();
+    }
+    if(isTyping(e) || e.ctrlKey || e.metaKey || e.altKey || !$('modal').hidden) return;
+    const lb = !$('lightbox').hidden;
+    if(e.key === '?'){ e.preventDefault(); return openHelp(); }
+    if(!$('sortView').hidden) return;
+    if(['ArrowRight','ArrowDown','j'].includes(e.key)){ e.preventDefault(); step(1); if(lb) openLightbox(); }
+    else if(['ArrowLeft','ArrowUp','k'].includes(e.key)){ e.preventDefault(); step(-1); if(lb) openLightbox(); }
+    else if(!activeKey) return;
+    else if(e.key === 'd' || e.key === 'D'){ const r = byKey.get(activeKey); setDone(r, !r.m.done); }
+    else if(e.key === 'x' || e.key === 'X'){ const r = byKey.get(activeKey); setExcluded(r, !r.m.ex); }
+    else if(e.key === 'f' || e.key === 'F'){ lb ? closeLightbox() : openLightbox(); }
+  });
+  window.addEventListener('beforeunload', () => { if(store){ clearTimeout(saveTimer); try{ store.updated = Date.now(); localStorage.setItem(storeKey(store.folder), JSON.stringify(store)); }catch{} } revokeAll(); });
+
+
+  // ---------- Theme & mobile ----------
+  function isTouchPhone(){ return window.matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820; }
+  if(isTouchPhone()){ $('pickFolder').lastChild.textContent = 'Pilih foto lapangan'; $('pickFilesWrap').hidden = true; }
+  $('themeBtn').onclick = () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; document.documentElement.dataset.theme = t; try{ localStorage.setItem('photomap.theme', t); }catch{} };
+  $('mPrev').onclick = () => step(-1); $('mNext').onclick = () => step(1);
+  { const det = $('detail'), h = $('sheetHandle'); let y0 = null;
+    h.addEventListener('click', () => det.classList.toggle('full'));
+    h.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, {passive:true});
+    h.addEventListener('touchend', e => { if(y0 == null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null;
+      if(dy < -30) det.classList.add('full'); else if(dy > 60){ if(det.classList.contains('full')) det.classList.remove('full'); else closeDetail(); } }); }
+
+  // ---------- Sticky progress ----------
+  { const sc = $('sideScroll'), sp = $('stickyProg');
+    const io = new IntersectionObserver(([en]) => sp.classList.toggle('show', !en.isIntersecting && records.length > 0), {root:sc, rootMargin:'-40px 0px 0px 0px', threshold:0});
+    io.observe($('hprog'));
+    sp.addEventListener('click', () => sc.scrollTo({top:0, behavior:'smooth'})); }
+
+  // ---------- Init ----------
+  renderClassList(); updateStats(); showResumeHint(); setSave('saved'); $('saveText').textContent = 'Diproses lokal';
+})();
+</script>
+</body>
+</html>
